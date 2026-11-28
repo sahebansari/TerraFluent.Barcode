@@ -5,6 +5,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- New package `TerraFluent.Barcode.Reader` (.NET Standard 2.0 and .NET 10, MIT, no dependencies
+  beyond TerraFluent.Barcode) that reads codes from images, with decoders written from the
+  specifications:
+  - QR codes: versions 1-40, all error-correction levels with Reed-Solomon correction, numeric,
+    alphanumeric, byte and Kanji segments, ECI, GS1 (FNC1), any rotation, mirrored codes.
+  - Code 128 and GS1-128, Code 39 (optional check character and Full ASCII), EAN-13, UPC-A, EAN-8,
+    ITF, ITF-14 and Codabar, horizontal or vertical, either way up.
+  - `BarcodeReader.Read`, `ReadAll` and `ReadFile` for PNG files (any colour type and bit depth,
+    interlaced or not), streams and `BarcodeImage.FromPixels` buffers (gray, RGB, BGR, RGBA, BGRA).
+  - `BarcodeReaderOptions`: formats to look for, `TryHarder`, `TryInverted`, Code 39 and Codabar
+    options and an image size limit. `BarcodeResult` gives the text, payload bytes, AIM symbology
+    identifier, GS1 flag, corner points, and QR version, level and corrected errors.
+
 ## [1.4.0] - 2026-11-28
 
 ### Added
