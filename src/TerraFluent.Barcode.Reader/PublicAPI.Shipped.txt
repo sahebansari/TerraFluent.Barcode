@@ -1,1 +1,69 @@
 #nullable enable
+TerraFluent.Barcode.Reader.BarcodeImage
+TerraFluent.Barcode.Reader.BarcodeImage.Height.get -> int
+TerraFluent.Barcode.Reader.BarcodeImage.Width.get -> int
+TerraFluent.Barcode.Reader.BarcodePixelFormat
+TerraFluent.Barcode.Reader.BarcodePixelFormat.Bgr24 = 2 -> TerraFluent.Barcode.Reader.BarcodePixelFormat
+TerraFluent.Barcode.Reader.BarcodePixelFormat.Bgra32 = 4 -> TerraFluent.Barcode.Reader.BarcodePixelFormat
+TerraFluent.Barcode.Reader.BarcodePixelFormat.Gray8 = 0 -> TerraFluent.Barcode.Reader.BarcodePixelFormat
+TerraFluent.Barcode.Reader.BarcodePixelFormat.Rgb24 = 1 -> TerraFluent.Barcode.Reader.BarcodePixelFormat
+TerraFluent.Barcode.Reader.BarcodePixelFormat.Rgba32 = 3 -> TerraFluent.Barcode.Reader.BarcodePixelFormat
+TerraFluent.Barcode.Reader.BarcodePoint
+TerraFluent.Barcode.Reader.BarcodePoint.BarcodePoint() -> void
+TerraFluent.Barcode.Reader.BarcodePoint.BarcodePoint(float x, float y) -> void
+TerraFluent.Barcode.Reader.BarcodePoint.Equals(TerraFluent.Barcode.Reader.BarcodePoint other) -> bool
+TerraFluent.Barcode.Reader.BarcodePoint.X.get -> float
+TerraFluent.Barcode.Reader.BarcodePoint.Y.get -> float
+TerraFluent.Barcode.Reader.BarcodeReader
+TerraFluent.Barcode.Reader.BarcodeReaderOptions
+TerraFluent.Barcode.Reader.BarcodeReaderOptions.BarcodeReaderOptions() -> void
+TerraFluent.Barcode.Reader.BarcodeReaderOptions.CodabarStartStop.get -> bool
+TerraFluent.Barcode.Reader.BarcodeReaderOptions.CodabarStartStop.set -> void
+TerraFluent.Barcode.Reader.BarcodeReaderOptions.Code39Checksum.get -> bool
+TerraFluent.Barcode.Reader.BarcodeReaderOptions.Code39Checksum.set -> void
+TerraFluent.Barcode.Reader.BarcodeReaderOptions.Code39FullAscii.get -> bool
+TerraFluent.Barcode.Reader.BarcodeReaderOptions.Code39FullAscii.set -> void
+TerraFluent.Barcode.Reader.BarcodeReaderOptions.Formats.get -> System.Collections.Generic.IReadOnlyCollection<TerraFluent.Barcode.BarcodeType>?
+TerraFluent.Barcode.Reader.BarcodeReaderOptions.Formats.set -> void
+TerraFluent.Barcode.Reader.BarcodeReaderOptions.MaxImagePixels.get -> long
+TerraFluent.Barcode.Reader.BarcodeReaderOptions.MaxImagePixels.set -> void
+TerraFluent.Barcode.Reader.BarcodeReaderOptions.TryHarder.get -> bool
+TerraFluent.Barcode.Reader.BarcodeReaderOptions.TryHarder.set -> void
+TerraFluent.Barcode.Reader.BarcodeReaderOptions.TryInverted.get -> bool
+TerraFluent.Barcode.Reader.BarcodeReaderOptions.TryInverted.set -> void
+TerraFluent.Barcode.Reader.BarcodeResult
+TerraFluent.Barcode.Reader.BarcodeResult.AddOn.get -> string?
+TerraFluent.Barcode.Reader.BarcodeResult.AddOn.init -> void
+TerraFluent.Barcode.Reader.BarcodeResult.Bytes.get -> byte[]!
+TerraFluent.Barcode.Reader.BarcodeResult.Corners.get -> System.Collections.Generic.IReadOnlyList<TerraFluent.Barcode.Reader.BarcodePoint>!
+TerraFluent.Barcode.Reader.BarcodeResult.ErrorsCorrected.get -> int
+TerraFluent.Barcode.Reader.BarcodeResult.ErrorsCorrected.init -> void
+TerraFluent.Barcode.Reader.BarcodeResult.Gs1Text.get -> string?
+TerraFluent.Barcode.Reader.BarcodeResult.IsGs1.get -> bool
+TerraFluent.Barcode.Reader.BarcodeResult.IsGs1.init -> void
+TerraFluent.Barcode.Reader.BarcodeResult.QrErrorCorrection.get -> TerraFluent.Barcode.QrErrorCorrectionLevel?
+TerraFluent.Barcode.Reader.BarcodeResult.QrErrorCorrection.init -> void
+TerraFluent.Barcode.Reader.BarcodeResult.QrVersion.get -> int?
+TerraFluent.Barcode.Reader.BarcodeResult.QrVersion.init -> void
+TerraFluent.Barcode.Reader.BarcodeResult.SymbologyIdentifier.get -> string!
+TerraFluent.Barcode.Reader.BarcodeResult.Text.get -> string!
+TerraFluent.Barcode.Reader.BarcodeResult.Type.get -> TerraFluent.Barcode.BarcodeType
+const TerraFluent.Barcode.Reader.BarcodeReaderOptions.DefaultMaxImagePixels = 67108864 -> long
+override TerraFluent.Barcode.Reader.BarcodePoint.Equals(object? obj) -> bool
+override TerraFluent.Barcode.Reader.BarcodePoint.GetHashCode() -> int
+override TerraFluent.Barcode.Reader.BarcodePoint.ToString() -> string!
+override TerraFluent.Barcode.Reader.BarcodeResult.ToString() -> string!
+static TerraFluent.Barcode.Reader.BarcodeImage.Decode(System.IO.Stream! stream, long maxPixels = 67108864) -> TerraFluent.Barcode.Reader.BarcodeImage!
+static TerraFluent.Barcode.Reader.BarcodeImage.Decode(byte[]! file, long maxPixels = 67108864) -> TerraFluent.Barcode.Reader.BarcodeImage!
+static TerraFluent.Barcode.Reader.BarcodeImage.FromPixels(byte[]! pixels, int width, int height, TerraFluent.Barcode.Reader.BarcodePixelFormat format, int stride = 0) -> TerraFluent.Barcode.Reader.BarcodeImage!
+static TerraFluent.Barcode.Reader.BarcodeImage.Load(string! path, long maxPixels = 67108864) -> TerraFluent.Barcode.Reader.BarcodeImage!
+static TerraFluent.Barcode.Reader.BarcodePoint.operator !=(TerraFluent.Barcode.Reader.BarcodePoint left, TerraFluent.Barcode.Reader.BarcodePoint right) -> bool
+static TerraFluent.Barcode.Reader.BarcodePoint.operator ==(TerraFluent.Barcode.Reader.BarcodePoint left, TerraFluent.Barcode.Reader.BarcodePoint right) -> bool
+static TerraFluent.Barcode.Reader.BarcodeReader.Read(System.IO.Stream! image, TerraFluent.Barcode.Reader.BarcodeReaderOptions? options = null) -> TerraFluent.Barcode.Reader.BarcodeResult?
+static TerraFluent.Barcode.Reader.BarcodeReader.Read(TerraFluent.Barcode.Reader.BarcodeImage! image, TerraFluent.Barcode.Reader.BarcodeReaderOptions? options = null) -> TerraFluent.Barcode.Reader.BarcodeResult?
+static TerraFluent.Barcode.Reader.BarcodeReader.Read(byte[]! image, TerraFluent.Barcode.Reader.BarcodeReaderOptions? options = null) -> TerraFluent.Barcode.Reader.BarcodeResult?
+static TerraFluent.Barcode.Reader.BarcodeReader.ReadAll(System.IO.Stream! image, TerraFluent.Barcode.Reader.BarcodeReaderOptions? options = null) -> System.Collections.Generic.IReadOnlyList<TerraFluent.Barcode.Reader.BarcodeResult!>!
+static TerraFluent.Barcode.Reader.BarcodeReader.ReadAll(TerraFluent.Barcode.Reader.BarcodeImage! image, TerraFluent.Barcode.Reader.BarcodeReaderOptions? options = null) -> System.Collections.Generic.IReadOnlyList<TerraFluent.Barcode.Reader.BarcodeResult!>!
+static TerraFluent.Barcode.Reader.BarcodeReader.ReadAll(byte[]! image, TerraFluent.Barcode.Reader.BarcodeReaderOptions? options = null) -> System.Collections.Generic.IReadOnlyList<TerraFluent.Barcode.Reader.BarcodeResult!>!
+static TerraFluent.Barcode.Reader.BarcodeReader.ReadFile(string! path, TerraFluent.Barcode.Reader.BarcodeReaderOptions? options = null) -> TerraFluent.Barcode.Reader.BarcodeResult?
+static TerraFluent.Barcode.Reader.BarcodeReader.SupportedFormats.get -> System.Collections.Generic.IReadOnlyList<TerraFluent.Barcode.BarcodeType>!
