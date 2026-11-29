@@ -26,6 +26,7 @@ public static class BarcodeReader
     {
         BarcodeType.QrCode, BarcodeType.MicroQrCode, BarcodeType.RectangularMicroQrCode, BarcodeType.DataMatrix, BarcodeType.Pdf417, BarcodeType.Aztec, BarcodeType.Code128, BarcodeType.Gs1Code128,
         BarcodeType.Code39, BarcodeType.Ean13, BarcodeType.Ean8, BarcodeType.UpcA, BarcodeType.Itf, BarcodeType.Itf14, BarcodeType.Codabar,
+        BarcodeType.Gs1DataBar, BarcodeType.Gs1DataBarLimited, BarcodeType.Gs1DataBarExpanded,
     };
 
     /// <summary>Reads the first code found in an image file (PNG or JPEG), or returns <c>null</c> if there is none.</summary>

@@ -24,6 +24,8 @@ internal static class LinearReader
         if (options.Allows(BarcodeType.Code39)) decoders.Add(new Code39Decoder());
         if (options.Allows(BarcodeType.Itf) || options.Allows(BarcodeType.Itf14)) decoders.Add(new ItfDecoder());
         if (options.Allows(BarcodeType.Codabar)) decoders.Add(new CodabarDecoder());
+        if (options.Allows(BarcodeType.Gs1DataBar) || options.Allows(BarcodeType.Gs1DataBarLimited)) decoders.Add(new DataBarDecoder());
+        if (options.Allows(BarcodeType.Gs1DataBarExpanded)) decoders.Add(new DataBarExpandedDecoder());
 
         var results = new List<BarcodeResult>();
         if (decoders.Count == 0) return results;
