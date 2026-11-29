@@ -156,18 +156,31 @@ internal sealed class DataBarDecoder : ILinearDecoder
     {
         var omni = options.Allows(BarcodeType.Gs1DataBar);
         var limited = options.Allows(BarcodeType.Gs1DataBarLimited);
+        if (count < 47) return null;
+        var prefix = new int[count + 1];
+        for (var i = 0; i < count; i++) prefix[i + 1] = prefix[i] + runs[i];
         for (var g = from | 1; g + 45 < count; g += 2)
         {
-            if (omni && g + 45 < count)
+            // Elements e1 to e45 (runs g to g + 44) span 95 modules in Omnidirectional, 73 in Limited.
+            var span = prefix[g + 45] - prefix[g];
+            if (omni)
             {
-                var match = Omnidirectional(runs, g);
-                if (match is not null) return match;
+                var unit = span / 95.0;
+                if (Guards(runs, g, unit) && runs[g + 45] >= unit * 0.7 && Spans(prefix, unit, g + 1, 8, 16, 5, 15, 8, 15, 8, 15, 5, 15, 8, 16))
+                {
+                    var match = Omnidirectional(runs, g);
+                    if (match is not null) return match;
+                }
             }
 
-            if (limited && g + 45 < count)
+            if (limited)
             {
-                var match = LimitedSymbol(runs, g);
-                if (match is not null) return match;
+                var unit = span / 73.0;
+                if (Guards(runs, g, unit) && runs[g + 45] >= unit * 3 && Spans(prefix, unit, g + 1, 14, 26, 14, 18, 14, 26))
+                {
+                    var match = LimitedSymbol(runs, g);
+                    if (match is not null) return match;
+                }
             }
         }
 
@@ -180,10 +193,6 @@ internal sealed class DataBarDecoder : ILinearDecoder
     /// </summary>
     private static LinearMatch? Omnidirectional(int[] runs, int g)
     {
-        // Elements e1 to e45 are runs g to g + 44: 95 modules.
-        var unit = Runs.Sum(runs, g, 45) / 95.0;
-        if (!Near(runs[g], unit) || !Near(runs[g + 43], unit) || !Near(runs[g + 44], unit)) return null;
-        if (runs[g - 1] < unit * 0.7 || runs[g + 45] < unit * 0.7) return null;
         var leftFinder = FinderIndex(runs, g + 9, reversed: false);
         if (leftFinder < 0) return null;
         var rightFinder = FinderIndex(runs, g + 30, reversed: true);
@@ -220,11 +229,6 @@ internal sealed class DataBarDecoder : ILinearDecoder
     /// <summary>Guard bar at run <paramref name="g"/>; then the left character, the check character, the right character and the guard.</summary>
     private static LinearMatch? LimitedSymbol(int[] runs, int g)
     {
-        // Elements e1 to e45 are runs g to g + 44: 73 modules.
-        var unit = Runs.Sum(runs, g, 45) / 73.0;
-        if (!Near(runs[g], unit) || !Near(runs[g + 43], unit) || !Near(runs[g + 44], unit)) return null;
-        if (runs[g - 1] < unit * 0.7 || runs[g + 45] < unit * 3) return null;
-
         var left = Value(Elements(runs, g + 1, 14, false), 26, Limited, oddFromQuotient: true, oddNoNarrow: true);
         if (left < 0) return null;
         var right = Value(Elements(runs, g + 29, 14, false), 26, Limited, oddFromQuotient: true, oddNoNarrow: true);
@@ -247,6 +251,23 @@ internal sealed class DataBarDecoder : ILinearDecoder
         var number = (long)left * 2013571 + right;
         if (number > LimitedMax) return null;
         return Match(BarcodeType.Gs1DataBarLimited, number, g, g + 45);
+    }
+
+    /// <summary>The guard bar at <paramref name="g"/> and the guard space and bar at the end, a module each, with light before.</summary>
+    private static bool Guards(int[] runs, int g, double unit) =>
+        Near(runs[g], unit) && Near(runs[g + 43], unit) && Near(runs[g + 44], unit) && runs[g - 1] >= unit * 0.7;
+
+    /// <summary>Whether consecutive groups of runs from <paramref name="start"/> (pairs of run count and modules) have about their widths.</summary>
+    private static bool Spans(int[] prefix, double unit, int start, params int[] groups)
+    {
+        for (var i = 0; i < groups.Length; i += 2)
+        {
+            var modules = (prefix[start + groups[i]] - prefix[start]) / unit;
+            if (Math.Abs(modules - groups[i + 1]) > groups[i + 1] * 0.15 + 0.5) return false;
+            start += groups[i];
+        }
+
+        return true;
     }
 
     private static bool Near(int run, double unit) => run > unit * 0.4 && run < unit * 1.8;

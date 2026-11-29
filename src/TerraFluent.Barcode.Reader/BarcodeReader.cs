@@ -3,6 +3,7 @@ using TerraFluent.Barcode.Reader.DataMatrix;
 using TerraFluent.Barcode.Reader.Imaging;
 using TerraFluent.Barcode.Reader.Linear;
 using TerraFluent.Barcode.Reader.Pdf417;
+using TerraFluent.Barcode.Reader.Postal;
 using TerraFluent.Barcode.Reader.QrCode;
 
 namespace TerraFluent.Barcode.Reader;
@@ -26,7 +27,7 @@ public static class BarcodeReader
     {
         BarcodeType.QrCode, BarcodeType.MicroQrCode, BarcodeType.RectangularMicroQrCode, BarcodeType.DataMatrix, BarcodeType.Pdf417, BarcodeType.Aztec, BarcodeType.Code128, BarcodeType.Gs1Code128,
         BarcodeType.Code39, BarcodeType.Ean13, BarcodeType.Ean8, BarcodeType.UpcA, BarcodeType.Itf, BarcodeType.Itf14, BarcodeType.Codabar,
-        BarcodeType.Gs1DataBar, BarcodeType.Gs1DataBarLimited, BarcodeType.Gs1DataBarExpanded,
+        BarcodeType.Gs1DataBar, BarcodeType.Gs1DataBarLimited, BarcodeType.Gs1DataBarExpanded, BarcodeType.IntelligentMail,
     };
 
     /// <summary>Reads the first code found in an image file (PNG or JPEG), or returns <c>null</c> if there is none.</summary>
@@ -85,6 +86,7 @@ public static class BarcodeReader
             if ((all || found.Count == 0) && options.Allows(BarcodeType.Aztec)) found.AddRange(AztecReader.Read(bits, options.TryHarder, all));
             if ((all || found.Count == 0) && options.Allows(BarcodeType.Pdf417)) found.AddRange(Pdf417Reader.Read(bits, options.TryHarder, all));
             if (all || found.Count == 0) found.AddRange(LinearReader.Read(bits, options, options.TryHarder));
+            if ((all || found.Count == 0) && options.Allows(BarcodeType.IntelligentMail)) found.AddRange(IntelligentMailReader.Read(bits, options.TryHarder, all));
 
             foreach (var result in found)
             {
