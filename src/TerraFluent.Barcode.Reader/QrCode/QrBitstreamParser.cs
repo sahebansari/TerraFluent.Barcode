@@ -93,7 +93,7 @@ internal static class QrBitstreamParser
         }
     }
 
-    private static bool ReadNumeric(BitReader reader, int count, TextDecoder text)
+    internal static bool ReadNumeric(BitReader reader, int count, TextDecoder text)
     {
         while (count >= 3)
         {
@@ -128,7 +128,7 @@ internal static class QrBitstreamParser
         }
     }
 
-    private static bool ReadAlphanumeric(BitReader reader, int count, TextDecoder text, bool gs1)
+    internal static bool ReadAlphanumeric(BitReader reader, int count, TextDecoder text, bool gs1)
     {
         var chars = new StringBuilder(count);
         while (count >= 2)
@@ -168,7 +168,7 @@ internal static class QrBitstreamParser
         return true;
     }
 
-    private static bool ReadKanji(BitReader reader, int count, TextDecoder text)
+    internal static bool ReadKanji(BitReader reader, int count, TextDecoder text)
     {
         var bytes = new byte[count * 2];
         for (var i = 0; i < count; i++)
@@ -184,7 +184,7 @@ internal static class QrBitstreamParser
         return true;
     }
 
-    private static int ReadEciDesignator(BitReader reader)
+    internal static int ReadEciDesignator(BitReader reader)
     {
         var first = reader.Read(8);
         if ((first & 0x80) == 0) return first;

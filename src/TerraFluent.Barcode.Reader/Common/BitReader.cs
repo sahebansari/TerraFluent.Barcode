@@ -4,11 +4,31 @@ namespace TerraFluent.Barcode.Reader.Common;
 internal sealed class BitReader
 {
     private readonly byte[] _bytes;
+    private readonly int _length;
     private int _position;
 
-    public BitReader(byte[] bytes) => _bytes = bytes;
+    public BitReader(byte[] bytes)
+        : this(bytes, bytes.Length * 8)
+    {
+    }
 
-    public int Available => _bytes.Length * 8 - _position;
+    /// <summary>Reads only the first <paramref name="bitCount"/> bits of <paramref name="bytes"/>.</summary>
+    public BitReader(byte[] bytes, int bitCount)
+    {
+        _bytes = bytes;
+        _length = Math.Min(bitCount, bytes.Length * 8);
+    }
+
+    public int Available => _length - _position;
+
+    /// <summary>The next <paramref name="bits"/> bits, without moving past them.</summary>
+    public int Peek(int bits)
+    {
+        var position = _position;
+        var value = Read(bits);
+        _position = position;
+        return value;
+    }
 
     public int Read(int bits)
     {
