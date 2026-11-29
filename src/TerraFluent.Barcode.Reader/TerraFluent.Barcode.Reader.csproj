@@ -6,8 +6,8 @@
     <AssemblyName>TerraFluent.Barcode.Reader</AssemblyName>
     <PackageId>TerraFluent.Barcode.Reader</PackageId>
     <Title>TerraFluent.Barcode.Reader — Dependency-free barcode and QR code reader for .NET</Title>
-    <Description>Reads barcodes and QR codes from images, with no third-party dependencies: QR codes (all versions, with Reed-Solomon error correction, ECI and GS1), Code 128, GS1-128, Code 39, EAN-13, EAN-8, UPC-A, ITF, ITF-14 and Codabar. Takes PNG files or raw pixel buffers (gray, RGB, BGR, RGBA, BGRA) and returns the text, the payload bytes, the format and the corner points. Companion to TerraFluent.Barcode.</Description>
-    <PackageTags>dotnet;csharp;barcode;barcode-reader;barcode-scanner;qrcode;qr-code;qr-reader;decoder;code128;code39;ean13;upc;gs1-128;itf;codabar;png</PackageTags>
+    <Description>Reads barcodes and QR codes from images, with no third-party dependencies: QR codes, Data Matrix, PDF417 and Aztec (with Reed-Solomon error correction, ECI and GS1, at any rotation), and Code 128, GS1-128, Code 39, EAN-13, EAN-8, UPC-A (with EAN-2/EAN-5 add-ons), ITF, ITF-14 and Codabar at any angle. Takes PNG or JPEG files or raw pixel buffers (gray, RGB, BGR, RGBA, BGRA) and returns the text, the payload bytes, the format and the corner points. Companion to TerraFluent.Barcode.</Description>
+    <PackageTags>dotnet;csharp;barcode;barcode-reader;barcode-scanner;qrcode;qr-code;qr-reader;datamatrix;pdf417;aztec;decoder;code128;code39;ean13;upc;gs1-128;itf;codabar;png;jpeg</PackageTags>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <PackageReadmeFile>README.md</PackageReadmeFile>
@@ -34,6 +34,7 @@
   <ItemGroup>
     <None Include="README.md" Pack="true" PackagePath="\" />
     <None Include="..\..\icon.png" Pack="true" PackagePath="\" />
+    <None Include="..\..\THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 
   <ItemGroup>

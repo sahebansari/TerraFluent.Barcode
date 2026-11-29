@@ -14,7 +14,7 @@ internal static class Binarizer
         var threshold = OtsuThreshold(lum);
         var bits = new byte[lum.Length];
         for (var i = 0; i < lum.Length; i++) bits[i] = lum[i] <= threshold ? (byte)1 : (byte)0;
-        return new BitImage(image.Width, image.Height, bits);
+        return new BitImage(image.Width, image.Height, bits) { Grey = lum, Threshold = threshold };
     }
 
     /// <summary>

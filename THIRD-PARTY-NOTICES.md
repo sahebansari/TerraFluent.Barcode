@@ -109,7 +109,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 ## pdf417gen
 
 The PDF417 codeword patterns in
-`src/TerraFluent.Barcode/Encoding/Pdf417Encoder.Patterns.cs` are the ISO/IEC
+`src/TerraFluent.Barcode/Encoding/Pdf417Encoder.Patterns.cs` (and the copy the
+reader uses, `src/TerraFluent.Barcode.Reader/Pdf417/Pdf417Patterns.Table.cs`) are the ISO/IEC
 15438 tables as published in pdf417gen
 (https://github.com/ihabunek/pdf417-py), licensed under the MIT License.
 

@@ -52,6 +52,17 @@ public class LinearTests
 
     [Theory]
     [MemberData(nameof(Samples))]
+    public void ReadsAtAnyAngle(BarcodeType type, string value, string expected)
+    {
+        var image = ImageHelper.Png(Barcodes.Create(type, value).ModuleSize(3).Height(120));
+        foreach (var degrees in new[] { 10, 33, 45, 72, 110, 160, 215, 300 })
+        {
+            Assert.Equal(expected, Read(ImageHelper.Rotate(image, degrees)).Text);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Samples))]
     public void ReadsWithHumanReadableText(BarcodeType type, string value, string expected)
     {
         Assert.Equal(expected, Read(ImageHelper.Png(Barcodes.Create(type, value).HumanReadableText())).Text);
@@ -71,6 +82,49 @@ public class LinearTests
     {
         var image = ImageHelper.Noise(ImageHelper.Lighting(ImageHelper.Png(Barcodes.Create(type, value).ModuleSize(3)), 40, 210, 120), 20);
         Assert.Equal(expected, Read(image, new BarcodeReaderOptions { TryHarder = true }).Text);
+    }
+
+    [Theory]
+    [InlineData(BarcodeType.Ean13, "4006381333931", "12")]
+    [InlineData(BarcodeType.Ean13, "9780306406157", "51299")]
+    [InlineData(BarcodeType.UpcA, "036000291452", "07")]
+    [InlineData(BarcodeType.UpcA, "036000291452", "90000")]
+    public void ReadsAddOns(BarcodeType type, string value, string addOn)
+    {
+        var builder = Barcodes.Create(type, value).AddOn(addOn);
+        foreach (var image in new[] { ImageHelper.Png(builder), ImageHelper.Png(builder.HumanReadableText()), ImageHelper.Rotate90(ImageHelper.Png(builder), 2) })
+        {
+            var result = Read(image);
+            Assert.Equal(type, result.Type);
+            Assert.Equal(value, result.Text);
+            Assert.Equal(addOn, result.AddOn);
+            Assert.Equal("]E3", result.SymbologyIdentifier);
+        }
+    }
+
+    [Fact]
+    public void NoAddOnIsNull()
+    {
+        var result = Read(ImageHelper.Png(Barcodes.Ean13("4006381333931")));
+        Assert.Null(result.AddOn);
+        Assert.Equal("]E0", result.SymbologyIdentifier);
+    }
+
+    [Fact]
+    public void Gs1TextPutsIdentifiersInBrackets()
+    {
+        var result = Read(ImageHelper.Png(Barcodes.Gs1Code128("(01)09501101530003(10)ABC123(17)251231(21)XYZ")));
+        Assert.Equal("(01)09501101530003(10)ABC123(17)251231(21)XYZ", result.Gs1Text);
+        Assert.Null(Read(ImageHelper.Png(Barcodes.Code128("plain"))).Gs1Text);
+    }
+
+    [Theory]
+    [InlineData("01095011015300033103000123" + "10ABC\u001D21XYZ", "(01)09501101530003(3103)000123(10)ABC(21)XYZ")]
+    [InlineData("00123456789012345675" + "4101234567890128" + "8200http://x", "(00)123456789012345675(410)1234567890128(8200)http://x")]
+    [InlineData("not GS1", "not GS1")]
+    public void Gs1HumanReadable(string data, string expected)
+    {
+        Assert.Equal(expected, TerraFluent.Barcode.Reader.Common.Gs1.HumanReadable(System.Text.RegularExpressions.Regex.Unescape(data)));
     }
 
     [Fact]

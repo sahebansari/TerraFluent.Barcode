@@ -4,7 +4,7 @@ using TerraFluent.Barcode.Reader.Imaging;
 namespace TerraFluent.Barcode.Reader;
 
 /// <summary>
-/// An image to read codes from, held as 8-bit luminance. Create one from a PNG file with
+/// An image to read codes from, held as 8-bit luminance. Create one from a PNG or JPEG file with
 /// <see cref="Decode(byte[], long)"/>, or from pixels decoded by any imaging library with
 /// <see cref="FromPixels"/>.
 /// </summary>
@@ -27,25 +27,27 @@ public sealed class BarcodeImage
     internal byte[] Luminance { get; }
 
     /// <summary>
-    /// Decodes an image file. PNG is supported (any colour type and bit depth, interlaced or not);
-    /// for other formats, decode the image with your imaging library and use <see cref="FromPixels"/>.
+    /// Decodes an image file: PNG (any colour type and bit depth, interlaced or not) or JPEG
+    /// (baseline or progressive, greyscale, YCbCr, RGB or CMYK). For other formats, decode the
+    /// image with your imaging library and use <see cref="FromPixels"/>.
     /// </summary>
     /// <exception cref="ArgumentNullException"><paramref name="file"/> is <c>null</c>.</exception>
-    /// <exception cref="ArgumentException">The file is not a valid PNG image, or is larger than <paramref name="maxPixels"/>.</exception>
-    /// <exception cref="NotSupportedException">The file is a JPEG, GIF, BMP or WebP image.</exception>
+    /// <exception cref="ArgumentException">The file is not a valid PNG or JPEG image, or is larger than <paramref name="maxPixels"/>.</exception>
+    /// <exception cref="NotSupportedException">The file is a GIF, BMP or WebP image, or a lossless, arithmetic-coded or 12-bit JPEG.</exception>
     public static BarcodeImage Decode(byte[] file, long maxPixels = BarcodeReaderOptions.DefaultMaxImagePixels)
     {
         if (file is null) throw new ArgumentNullException(nameof(file));
         if (PngDecoder.IsPng(file)) return PngDecoder.Decode(file, maxPixels, nameof(file));
+        if (JpegDecoder.IsJpeg(file)) return JpegDecoder.Decode(file, maxPixels, nameof(file));
 
         var name = DetectFormat(file);
         if (name is not null)
         {
             throw new NotSupportedException(
-                $"{name} images are not supported yet; only PNG is. Decode the image with your imaging library and pass the pixels to BarcodeImage.FromPixels.");
+                $"{name} images are not supported; PNG and JPEG are. Decode the image with your imaging library and pass the pixels to BarcodeImage.FromPixels.");
         }
 
-        throw new ArgumentException("The data is not a PNG image.", nameof(file));
+        throw new ArgumentException("The data is not a PNG or JPEG image.", nameof(file));
     }
 
     /// <summary>Reads and decodes an image file from a stream. See <see cref="Decode(byte[], long)"/>.</summary>
@@ -144,7 +146,6 @@ public sealed class BarcodeImage
 
     private static string? DetectFormat(byte[] b)
     {
-        if (b.Length >= 3 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF) return "JPEG";
         if (b.Length >= 6 && b[0] == 'G' && b[1] == 'I' && b[2] == 'F' && b[3] == '8') return "GIF";
         if (b.Length >= 2 && b[0] == 'B' && b[1] == 'M') return "BMP";
         if (b.Length >= 12 && b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F' && b[8] == 'W' && b[9] == 'E' && b[10] == 'B' && b[11] == 'P') return "WebP";

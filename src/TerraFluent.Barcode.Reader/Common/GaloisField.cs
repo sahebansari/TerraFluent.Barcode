@@ -27,6 +27,15 @@ internal sealed class GaloisField
     /// <summary>QR Code: x^8 + x^4 + x^3 + x^2 + 1, generator roots a^0..a^(n-1).</summary>
     public static readonly GaloisField QrCode = new(0x11D, 256, 0);
 
+    /// <summary>Data Matrix: x^8 + x^5 + x^3 + x^2 + 1, generator roots a^1..a^n.</summary>
+    public static readonly GaloisField DataMatrix = new(0x12D, 256, 1);
+
+    /// <summary>Aztec Code: 4-bit words for the mode message, 6- to 12-bit data words, roots a^1..a^n.</summary>
+    public static readonly GaloisField Aztec4 = new(0x13, 16, 1);
+    public static readonly GaloisField Aztec6 = new(0x43, 64, 1);
+    public static readonly GaloisField Aztec10 = new(0x409, 1024, 1);
+    public static readonly GaloisField Aztec12 = new(0x1069, 4096, 1);
+
     public int Size { get; }
 
     /// <summary>The exponent of the first root of the generator polynomial.</summary>

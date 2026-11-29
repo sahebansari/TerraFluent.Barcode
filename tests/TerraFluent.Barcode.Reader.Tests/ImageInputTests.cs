@@ -79,8 +79,8 @@ public class ImageInputTests
     [Fact]
     public void RejectsOtherFormatsClearly()
     {
-        var jpeg = Barcodes.QrCode("jpeg").ToJpeg();
-        var ex = Assert.Throws<NotSupportedException>(() => BarcodeReader.Read(jpeg));
+        var gif = System.Text.Encoding.ASCII.GetBytes("GIF89a\u0001\u0000\u0001\u0000");
+        var ex = Assert.Throws<NotSupportedException>(() => BarcodeReader.Read(gif));
         Assert.Contains("FromPixels", ex.Message);
         Assert.Throws<ArgumentException>(() => BarcodeReader.Read(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9 }));
         Assert.Throws<ArgumentNullException>(() => BarcodeReader.Read((byte[])null!));
