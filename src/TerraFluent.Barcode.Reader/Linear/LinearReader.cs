@@ -1,14 +1,21 @@
+using TerraFluent.Barcode.Reader.Common;
 using TerraFluent.Barcode.Reader.Imaging;
+using Point = TerraFluent.Barcode.Reader.Common.Geometry.Point;
 
 namespace TerraFluent.Barcode.Reader.Linear;
 
 /// <summary>
-/// Scans rows (and columns, for barcodes turned 90 degrees) of a thresholded image in
-/// both directions, runs each linear decoder over the bar and space widths, and keeps
-/// results that several scan lines agree on.
+/// Scans lines across a thresholded image in both directions, runs each linear decoder over
+/// the bar and space widths, and keeps results that several scan lines agree on. Rows and
+/// columns are scanned first; if they find nothing, lines along the directions that cross
+/// the bars in the image (see <see cref="BarOrientation"/>) find barcodes at any angle, and
+/// when trying harder a fan of angles 10 degrees apart as well. A line crossing the bars at an
+/// angle sees every width scaled by the same factor, so the decoders work unchanged.
 /// </summary>
 internal static class LinearReader
 {
+    private const int AngleSteps = 18; // 10 degrees apart over a half turn
+
     public static List<BarcodeResult> Read(BitImage image, BarcodeReaderOptions options, bool tryHarder)
     {
         var decoders = new List<ILinearDecoder>();
@@ -21,110 +28,69 @@ internal static class LinearReader
         var results = new List<BarcodeResult>();
         if (decoders.Count == 0) return results;
 
+        // Rows and columns: about 30 lines each, or every line when trying harder.
         foreach (var vertical in new[] { false, true })
         {
-            var lines = vertical ? image.Width : image.Height;
-            var length = vertical ? image.Height : image.Width;
-            var hits = new Dictionary<(BarcodeType, string), Hit>();
-            var scanned = 0;
-            foreach (var line in LinePositions(lines, tryHarder))
-            {
-                scanned++;
-                var runs = RunsOf(image, line, vertical, length, out var count, out var positions);
-                ScanLine(runs, count, positions, line, decoders, options, hits, reversed: false, length);
-                Array.Reverse(runs, 0, count);
-                Array.Reverse(positions, 0, count + 1);
-                ScanLine(runs, count, positions, line, decoders, options, hits, reversed: true, length);
-            }
+            var across = vertical ? image.Width : image.Height;
+            var spacing = tryHarder ? 1 : Math.Max(1, across / 30);
+            ScanAngle(image, vertical ? Math.PI / 2 : 0, spacing, decoders, options, results);
+        }
 
-            var needed = Math.Min(2, scanned);
-            foreach (var hit in hits.Values.Where(h => h.Lines >= needed).OrderByDescending(h => h.Lines))
-            {
-                results.Add(hit.ToResult(vertical));
-            }
+        if (results.Count > 0) return results;
+
+        // Then along the directions the bars in the image cross, at any angle.
+        var diagonal = Math.Sqrt((double)image.Width * image.Width + (double)image.Height * image.Height);
+        var between = Math.Max(1.5, diagonal / (tryHarder ? 200 : 80));
+        foreach (var angle in BarOrientation.Angles(image, 4))
+        {
+            ScanAngle(image, angle, between, decoders, options, results);
+        }
+
+        // Trying harder: a fan of angles 10 degrees apart as well.
+        if (results.Count > 0 || !tryHarder) return results;
+        for (var step = 1; step < AngleSteps; step++)
+        {
+            if (step == AngleSteps / 2) continue;
+            ScanAngle(image, Math.PI * step / AngleSteps, between, decoders, options, results);
         }
 
         return results;
     }
 
-    /// <summary>Lines from the middle outwards: about 30 of them, or every line when trying harder.</summary>
-    private static IEnumerable<int> LinePositions(int lines, bool tryHarder)
+    private static void ScanAngle(BitImage image, double angle, double spacing, List<ILinearDecoder> decoders, BarcodeReaderOptions options, List<BarcodeResult> results)
     {
-        var step = tryHarder ? 1 : Math.Max(1, lines / 30);
-        var middle = lines / 2;
-        yield return middle;
-        for (var offset = step; offset <= lines / 2 + step; offset += step)
+        var hits = new Dictionary<(BarcodeType, string, bool), Hit>();
+        var scanned = 0;
+        foreach (var line in ScanLine.Lines(image, angle, spacing))
         {
-            if (middle - offset >= 0) yield return middle - offset;
-            if (middle + offset < lines) yield return middle + offset;
+            if (line.Length == 0) continue;
+            scanned++;
+            Decode(line, decoders, options, hits, reversed: false);
+            Decode(line.Reversed(), decoders, options, hits, reversed: true);
+        }
+
+        var needed = Math.Min(2, scanned);
+        foreach (var hit in hits.Values.Where(h => h.Lines >= needed).OrderByDescending(h => h.Lines))
+        {
+            var result = hit.ToResult();
+            if (results.Any(r => r.Type == result.Type && r.Text == result.Text)) continue;
+            results.Add(result);
         }
     }
 
-    /// <summary>
-    /// Run lengths along one line, always starting and ending with a light run (possibly of
-    /// length zero). <paramref name="positions"/>[i] is where run i starts; the extra last entry is the line length.
-    /// </summary>
-    private static int[] RunsOf(BitImage image, int line, bool vertical, int length, out int count, out int[] positions)
-    {
-        var runs = new int[length + 3];
-        positions = new int[length + 4];
-        count = 0;
-        var current = false; // light
-        var run = 0;
-        positions[0] = 0;
-        for (var p = 0; p < length; p++)
-        {
-            var dark = vertical ? image[line, p] : image[p, line];
-            if (dark == current)
-            {
-                run++;
-                continue;
-            }
-
-            runs[count++] = run;
-            positions[count] = p;
-            current = dark;
-            run = 1;
-        }
-
-        runs[count++] = run;
-        positions[count] = length;
-        if (current)
-        {
-            runs[count++] = 0;
-            positions[count] = length;
-        }
-
-        return runs;
-    }
-
-    private static void ScanLine(int[] runs, int count, int[] positions, int line, List<ILinearDecoder> decoders, BarcodeReaderOptions options, Dictionary<(BarcodeType, string), Hit> hits, bool reversed, int length)
+    private static void Decode(ScanLine line, List<ILinearDecoder> decoders, BarcodeReaderOptions options, Dictionary<(BarcodeType, string, bool), Hit> hits, bool reversed)
     {
         foreach (var decoder in decoders)
         {
             var from = 1;
-            while (from < count)
+            while (from < line.Count)
             {
-                var match = decoder.Decode(runs, count, from, options);
+                var match = decoder.Decode(line.Runs, line.Count, from, options);
                 if (match is null) break;
 
-                // Pixel extent of the bars along the line, in forward coordinates.
-                double start, end;
-                if (!reversed)
-                {
-                    start = positions[match.FirstRun];
-                    end = positions[match.EndRun];
-                }
-                else
-                {
-                    // positions were reversed with the runs, so run i spans [positions[i + 1], positions[i]).
-                    start = positions[match.EndRun];
-                    end = positions[match.FirstRun];
-                }
-
-                var key = (match.Type, match.Text);
-                if (!hits.TryGetValue(key, out var hit)) hits[key] = hit = new Hit(match, reversed);
-                hit.Add(line, start, end);
+                var key = (match.Type, match.Text, reversed);
+                if (!hits.TryGetValue(key, out var hit)) hits[key] = hit = new Hit(match, line.Step);
+                hit.Add(line.At(line.Positions[match.FirstRun]), line.At(line.Positions[match.EndRun] - 1));
                 from = match.EndRun + 1;
             }
         }
@@ -133,43 +99,42 @@ internal static class LinearReader
     private sealed class Hit
     {
         private readonly LinearMatch _match;
-        private readonly bool _reversed;
-        private int _minLine = int.MaxValue, _maxLine = int.MinValue;
-        private double _start = double.MaxValue, _end = double.MinValue;
+        private readonly Point _along;
+        private readonly Point _across;
+        private double _minAlong = double.MaxValue, _maxAlong = double.MinValue, _minAcross = double.MaxValue, _maxAcross = double.MinValue;
 
-        public Hit(LinearMatch match, bool reversed)
+        public Hit(LinearMatch match, Point readingDirection)
         {
             _match = match;
-            _reversed = reversed;
+            _along = readingDirection;
+            _across = new Point(-readingDirection.Y, readingDirection.X); // "down" for a barcode read left to right
         }
 
         public int Lines { get; private set; }
 
-        public void Add(int line, double start, double end)
+        public void Add(Point start, Point end)
         {
             Lines++;
-            _minLine = Math.Min(_minLine, line);
-            _maxLine = Math.Max(_maxLine, line + 1);
-            _start = Math.Min(_start, start);
-            _end = Math.Max(_end, end);
+            foreach (var p in new[] { start, end })
+            {
+                var along = Point.Dot(p, _along);
+                var across = Point.Dot(p, _across);
+                _minAlong = Math.Min(_minAlong, along);
+                _maxAlong = Math.Max(_maxAlong, along);
+                _minAcross = Math.Min(_minAcross, across - 0.5);
+                _maxAcross = Math.Max(_maxAcross, across + 0.5);
+            }
         }
 
-        public BarcodeResult ToResult(bool vertical)
+        public BarcodeResult ToResult()
         {
-            // Corners clockwise from the symbol's own top-left: for a code read backwards that is the far end.
-            var corners = new List<(double Along, double Across)>
-            {
-                (_start, _minLine), (_end, _minLine), (_end, _maxLine), (_start, _maxLine),
-            };
-            if (_reversed) corners = new List<(double, double)> { corners[2], corners[3], corners[0], corners[1] };
-            if (vertical)
-            {
-                // Swapping the axes mirrors the order; this restores clockwise order in the image.
-                corners = new List<(double, double)> { corners[3], corners[2], corners[1], corners[0] };
-            }
-
-            var points = corners
-                .Select(c => vertical ? new BarcodePoint((float)c.Across, (float)c.Along) : new BarcodePoint((float)c.Along, (float)c.Across))
+            // Corners clockwise from the symbol's own top-left.
+            Point Corner(double along, double across) => _along * along + _across * across;
+            var points = new[]
+                {
+                    Corner(_minAlong, _minAcross), Corner(_maxAlong, _minAcross), Corner(_maxAlong, _maxAcross), Corner(_minAlong, _maxAcross),
+                }
+                .Select(p => new BarcodePoint((float)p.X, (float)p.Y))
                 .ToList();
             var bytes = System.Text.Encoding.UTF8.GetBytes(_match.Text);
             if (_match.Text.Any(ch => ch > 127 && ch < 256)) bytes = _match.Text.Select(ch => (byte)ch).ToArray();

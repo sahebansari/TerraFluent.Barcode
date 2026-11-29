@@ -106,28 +106,54 @@ internal sealed class ScanLine
         var bits = image.Bits;
         var width = image.Width;
         int fixedX = Math.Min(width - 1, Math.Max(0, (int)Math.Floor(origin.X))), fixedY = Math.Min(image.Height - 1, Math.Max(0, (int)Math.Floor(origin.Y)));
+        var height = image.Height;
+        var grey = image.Grey;
+        var threshold = image.Threshold + 0.5;
+        var greyInverted = image.GreyInverted;
         for (var p = 0; p < length; p++)
         {
-            int x, y;
-            if (axisX)
+            bool dark;
+            if (axisX || axisY)
             {
-                x = (int)(origin.X + step.X * (p + 0.5));
-                y = fixedY;
-            }
-            else if (axisY)
-            {
-                x = fixedX;
-                y = (int)(origin.Y + step.Y * (p + 0.5));
+                int x, y;
+                if (axisX)
+                {
+                    x = (int)(origin.X + step.X * (p + 0.5));
+                    y = fixedY;
+                }
+                else
+                {
+                    x = fixedX;
+                    y = (int)(origin.Y + step.Y * (p + 0.5));
+                }
+
+                if ((uint)x >= (uint)width) x = x < 0 ? 0 : width - 1;
+                if ((uint)y >= (uint)height) y = y < 0 ? 0 : height - 1;
+                dark = bits[y * width + x] != 0;
             }
             else
             {
-                x = (int)Math.Floor(origin.X + step.X * (p + 0.5));
-                y = (int)Math.Floor(origin.Y + step.Y * (p + 0.5));
+                // Bilinear between the four nearest pixel centres (of the luminance when there is one global
+                // threshold, else of the bits), so that edges cross the line at sub-pixel positions instead of
+                // jittering by a pixel along the staircase of the thresholded image.
+                var fx = origin.X + step.X * (p + 0.5) - 0.5;
+                var fy = origin.Y + step.Y * (p + 0.5) - 0.5;
+                var ix = (int)Math.Floor(fx);
+                var iy = (int)Math.Floor(fy);
+                double tx = fx - ix, ty = fy - iy;
+                int x0 = Clamp(ix, width), x1 = Clamp(ix + 1, width), y0 = Clamp(iy, height), y1 = Clamp(iy + 1, height);
+                int a = y0 * width + x0, b = y0 * width + x1, c = y1 * width + x0, d = y1 * width + x1;
+                if (grey is not null)
+                {
+                    var value = (grey[a] * (1 - tx) + grey[b] * tx) * (1 - ty) + (grey[c] * (1 - tx) + grey[d] * tx) * ty;
+                    dark = (value <= threshold) != greyInverted;
+                }
+                else
+                {
+                    dark = (bits[a] * (1 - tx) + bits[b] * tx) * (1 - ty) + (bits[c] * (1 - tx) + bits[d] * tx) * ty >= 0.5;
+                }
             }
 
-            if ((uint)x >= (uint)width) x = x < 0 ? 0 : width - 1;
-            if ((uint)y >= (uint)image.Height) y = y < 0 ? 0 : image.Height - 1;
-            var dark = bits[y * width + x] != 0;
             if (dark == current)
             {
                 run++;
@@ -151,6 +177,8 @@ internal sealed class ScanLine
         // Sample p covers origin + step * (p + 0.5); shift the origin so At(p) is that point.
         return new ScanLine(runs, count, positions, origin + step * 0.5, step, offset);
     }
+
+    private static int Clamp(int v, int size) => v < 0 ? 0 : v >= size ? size - 1 : v;
 
     private static void Clip(double start, double direction, int size, ref double t0, ref double t1)
     {

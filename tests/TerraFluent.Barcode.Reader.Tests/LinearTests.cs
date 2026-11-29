@@ -52,6 +52,17 @@ public class LinearTests
 
     [Theory]
     [MemberData(nameof(Samples))]
+    public void ReadsAtAnyAngle(BarcodeType type, string value, string expected)
+    {
+        var image = ImageHelper.Png(Barcodes.Create(type, value).ModuleSize(3).Height(120));
+        foreach (var degrees in new[] { 10, 33, 45, 72, 110, 160, 215, 300 })
+        {
+            Assert.Equal(expected, Read(ImageHelper.Rotate(image, degrees)).Text);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Samples))]
     public void ReadsWithHumanReadableText(BarcodeType type, string value, string expected)
     {
         Assert.Equal(expected, Read(ImageHelper.Png(Barcodes.Create(type, value).HumanReadableText())).Text);
