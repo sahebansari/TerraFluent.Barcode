@@ -168,19 +168,27 @@ internal static class Pdf417Reader
         // Rows run across the guard bars, in the reading direction of the lines that found them.
         var rowDirection = new Point(direction.Y, -direction.X);
         if (Point.Dot(rowDirection, step) < 0) rowDirection = rowDirection * -1;
-        var angle = Math.Atan2(rowDirection.Y, rowDirection.X);
-        var offsets = kept.Select(p => ScanLine.OffsetOf(image, angle, p)).ToList();
-        var margin = coarseSpacing + 4 * unit;
-        var from = offsets.Min() - margin;
-        var to = offsets.Max() + margin;
-        var spacing = Math.Max(0.75, Math.Min(2.5, unit / 2));
+        var perpendicular = Math.Atan2(rowDirection.Y, rowDirection.X);
 
+        // Seen in perspective the rows are no longer square to the guard bars: lines square to them
+        // cross rows, which the clusters follow only so far. Lines at other angles add their votes.
         var votes = new Votes();
-        var positions = new List<double>();
-        for (var o = from; o <= to; o += spacing) positions.Add(o);
-        foreach (var line in ScanLine.Lines(image, angle, positions)) ReadLine(line, votes, guardPoint, direction, start, unit);
+        foreach (var degrees in new[] { 0, 7, -7, 14, -14 })
+        {
+            var angle = perpendicular + degrees * Math.PI / 180;
+            var offsets = kept.Select(p => ScanLine.OffsetOf(image, angle, p)).ToList();
+            var margin = coarseSpacing + 4 * unit;
+            var from = offsets.Min() - margin;
+            var to = offsets.Max() + margin;
+            var spacing = Math.Max(0.75, Math.Min(2.5, unit / 2));
+            var positions = new List<double>();
+            for (var o = from; o <= to; o += spacing) positions.Add(o);
+            foreach (var line in ScanLine.Lines(image, angle, positions)) ReadLine(line, votes, guardPoint, direction, start, unit);
+            var result = Assemble(votes, rowDirection);
+            if (result is not null) return result;
+        }
 
-        return Assemble(votes, rowDirection);
+        return null;
     }
 
     /// <summary>The direction of the guard bars, fitted through the points where they were found, ignoring outliers.</summary>

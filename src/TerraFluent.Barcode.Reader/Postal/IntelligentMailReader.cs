@@ -193,7 +193,7 @@ internal static class IntelligentMailReader
             var along = Math.Abs(Point.Dot(d, u));
             var across = Math.Abs(Point.Dot(d, seed.Axis));
             if (along < seed.Width * 1.2 || across > along * 1.2 || b.Width > seed.Width * 2 + 1 || seed.Width > b.Width * 2 + 1) continue;
-            if (Math.Abs(Point.Dot(b.Axis, seed.Axis)) < 0.94) continue;
+            if (b.Length >= b.Width * 2.5 && Math.Abs(Point.Dot(b.Axis, seed.Axis)) < 0.94) continue;
             if (along < pitch)
             {
                 pitch = along;
@@ -202,25 +202,53 @@ internal static class IntelligentMailReader
         }
 
         if (next is null) return null;
+        // Bar by bar each way, following the row as it bends and the bars as they lean (in perspective
+        // the bars of a long symbol lean one way at one end and the other way at the other). Bars are
+        // placed along the row where their axes cross it: their centres differ in height, and a
+        // leaning bar's centre is off to one side by as much.
         var chain = new List<Blob> { seed };
         foreach (var sign in new[] { 1, -1 })
         {
             var last = seed;
-            var direction = u * sign;
+            var axis = seed.Axis;
             while (chain.Count <= Bars)
             {
-                var expected = last.Centre + direction * pitch;
+                // The row: the line through the last few bars' centres.
+                var direction = u * sign;
+                var rowPoint = seed.Centre;
+                List<Blob>? recent = null;
+                if (chain.Count >= 4)
+                {
+                    recent = (sign > 0 ? chain.Skip(Math.Max(0, chain.Count - 12)) : chain.Take(12)).ToList();
+                    var (point, fitted) = Rings.FitLine(recent.Select(b => b.Centre).ToList());
+                    direction = Point.Dot(fitted, u * sign) < 0 ? fitted * -1 : fitted;
+                    rowPoint = point;
+                }
+
+                var normal = new Point(-direction.Y, direction.X);
+                var barAxis = axis;
+                Point OnRow(Blob b)
+                {
+                    var a = b.Length >= b.Width * 2.5 ? b.Axis : barAxis;
+                    var denominator = Point.Dot(a, normal);
+                    if (Math.Abs(denominator) < 0.3) return b.Centre;
+                    return b.Centre - a * (Point.Dot(b.Centre - rowPoint, normal) / denominator);
+                }
+
+                // In perspective the pitch changes along the symbol, too.
+                if (recent is not null) pitch = Math.Abs(Point.Dot(OnRow(recent[recent.Count - 1]) - OnRow(recent[0]), direction)) / (recent.Count - 1);
+
+                var expected = OnRow(last) + direction * pitch;
                 Blob? best = null;
                 var bestError = double.MaxValue;
-                foreach (var b in Around(expected, pitch * 1.2))
+                foreach (var b in Around(expected, pitch * 1.6))
                 {
-                    var d = b.Centre - expected;
-                    var alongError = Math.Abs(Point.Dot(d, direction));
-                    var acrossError = Math.Abs(Point.Dot(d, seed.Axis));
-                    if (alongError > pitch * 0.35 || acrossError > pitch * 1.2) continue;
+                    var alongError = Math.Abs(Point.Dot(OnRow(b) - expected, direction));
+                    var acrossError = Math.Abs(Point.Dot(b.Centre - expected, normal));
+                    if (alongError > pitch * 0.35 || acrossError > pitch * 1.4) continue;
                     if (b.Width > seed.Width * 2 + 1 || seed.Width > b.Width * 2 + 1) continue; // about the same width
-                    if (b.Length < pitch * 0.6 || b.Length > pitch * 3.6 || b.Width > pitch * 0.85) continue; // a tracker (one pitch long) to a full bar (three)
-                    if (b.Length >= b.Width * 2.5 && Math.Abs(Point.Dot(b.Axis, seed.Axis)) < 0.94) continue; // and parallel, where the bar is long enough to tell
+                    if (b.Length < pitch * 0.45 || b.Length > pitch * 3.6 || b.Width > pitch * 0.85) continue; // a tracker (about one pitch long) to a full bar (three)
+                    if (b.Length >= b.Width * 2.5 && Math.Abs(Point.Dot(b.Axis, axis)) < 0.94) continue; // and parallel to the last long bar, where the bar is long enough to tell
                     if (alongError + acrossError * 0.3 < bestError)
                     {
                         bestError = alongError + acrossError * 0.3;
@@ -232,6 +260,7 @@ internal static class IntelligentMailReader
                 if (sign > 0) chain.Add(best);
                 else chain.Insert(0, best);
                 last = best;
+                if (best.Length >= best.Width * 2.5) axis = best.Axis;
             }
         }
 

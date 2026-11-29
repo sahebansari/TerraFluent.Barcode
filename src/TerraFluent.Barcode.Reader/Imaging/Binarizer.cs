@@ -27,7 +27,7 @@ internal static class Binarizer
         int w = image.Width, h = image.Height;
         var lum = image.Luminance;
         var global = OtsuThreshold(lum);
-        var radius = Math.Max(8, Math.Min(w, h) / 16);
+        var radius = Math.Max(8, Math.Min(w, h) / 8);
 
         // Summed-area tables of luminance and its square, one row and column larger than the image.
         var sum = new long[(w + 1) * (h + 1)];

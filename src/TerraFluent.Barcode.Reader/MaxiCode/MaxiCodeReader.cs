@@ -67,7 +67,19 @@ internal static class MaxiCodeReader
 
     private static BarcodeResult? TryBullseye(BitImage image, Point centre, double module)
     {
-        // Measure the ring edges in 16 directions; refine the centre from opposite pairs, then the module size.
+        var measured = Measure(image, centre, module);
+        if (measured is null) return null;
+        var (c, s) = measured.Value;
+        return TryRotations(image, c, s);
+    }
+
+    /// <summary>
+    /// Measures the ring edges in 16 directions; refines the centre from opposite pairs, then the
+    /// scale in each direction. Seen at an angle the rings are ellipses, not circles.
+    /// </summary>
+    private static (Point Centre, Scale Scale)? Measure(BitImage image, Point centre, double module)
+    {
+        Scale? scale = null;
         for (var pass = 0; pass < 2; pass++)
         {
             var edges = new double[16][];
@@ -80,7 +92,6 @@ internal static class MaxiCodeReader
             }
 
             var shift = new Point(0, 0);
-            double num = 0, den = 0;
             for (var d = 0; d < 8; d++)
             {
                 var angle = Math.PI * d / 8;
@@ -91,16 +102,24 @@ internal static class MaxiCodeReader
             }
 
             centre += shift;
+            var perDirection = new double[16];
+            double sum = 0;
             for (var d = 0; d < 16; d++)
             {
+                double num = 0, den = 0;
                 for (var k = 0; k < EdgeRadii.Length; k++)
                 {
                     num += edges[d][k] * EdgeRadii[k];
                     den += EdgeRadii[k] * EdgeRadii[k];
                 }
+
+                perDirection[d] = num / den;
+                sum += perDirection[d];
             }
 
-            module = num / den;
+            module = sum / 16;
+
+            // Rings at all, as circles to within a little (cheap, and enough to turn away noise).
             for (var d = 0; d < 16; d++)
             {
                 for (var k = 0; k < EdgeRadii.Length; k++)
@@ -108,49 +127,86 @@ internal static class MaxiCodeReader
                     if (Math.Abs(edges[d][k] - module * EdgeRadii[k]) > module * 0.45) return null;
                 }
             }
+
+            scale = Scale.Fit(perDirection) ?? new Scale(module, 0, module);
+
+            // Every edge where the ellipses put it: a bullseye, not just rings of some sort.
+            for (var d = 0; d < 16; d++)
+            {
+                var angle = Math.PI * d / 8;
+                var radius = scale.Value.RadiusAlong(new Point(Math.Cos(angle), Math.Sin(angle)));
+                for (var k = 0; k < EdgeRadii.Length; k++)
+                {
+                    if (Math.Abs(edges[d][k] - radius * EdgeRadii[k]) > radius * 0.4) return null;
+                }
+            }
         }
 
+        return (centre, scale!.Value);
+    }
+
+    private static BarcodeResult? TryRotations(BitImage image, Point centre, Scale s)
+    {
         // Rotation: where the always-dark modules all land on dark, mirrored or not.
         var candidates = new List<(double Score, double Angle, bool Mirrored)>();
         foreach (var mirrored in new[] { false, true })
         {
             for (var degree = 0.0; degree < 360; degree += 1)
             {
-                var angle = degree * Math.PI / 180;
-                var score = DarkModules.Count(m => Sample(image, centre, module, angle, mirrored, m.Row, m.Col));
-                if (score >= DarkModules.Length - 2) candidates.Add((score, angle, mirrored));
+                var frame = new Frame(centre, s, degree * Math.PI / 180, mirrored, 0, 0);
+                var score = DarkModules.Count(m => Sample(image, frame, m.Row, m.Col));
+                if (score >= DarkModules.Length - 2) candidates.Add((score, frame.Angle, mirrored));
             }
         }
 
-        foreach (var (_, angle, mirrored) in candidates.OrderByDescending(c => c.Score).Take(12))
+        var best = candidates.OrderByDescending(c => c.Score).Take(12).ToList();
+        foreach (var (_, angle, mirrored) in best)
         {
             for (var fine = -0.6; fine <= 0.6; fine += 0.3)
             {
-                foreach (var scale in new[] { 1.0, 0.985, 1.015, 0.97, 1.03 })
+                foreach (var factor in new[] { 1.0, 0.985, 1.015, 0.97, 1.03 })
                 {
-                    var a = angle + fine * Math.PI / 180;
-                    var m = module * scale;
-                    var bits = new bool[Rows * Columns];
-                    for (var row = 0; row < Rows; row++)
-                    {
-                        for (var col = 0; col < Columns; col++) bits[row * Columns + col] = Sample(image, centre, m, a, mirrored, row, col);
-                    }
+                    var result = TryFrame(image, new Frame(centre, s * factor, angle + fine * Math.PI / 180, mirrored, 0, 0));
+                    if (result is not null) return result;
+                }
+            }
+        }
 
-                    var decoded = Decode(bits);
-                    if (decoded is null) continue;
-                    var corners = new[] { (0.0, 0.0), (Columns + 0.5, 0.0), (Columns + 0.5, 32 * RowPitch + 2 / Math.Sqrt(3)), (0.0, 32 * RowPitch + 2 / Math.Sqrt(3)) }
-                        .Select(c => ToImage(centre, m, a, mirrored, c.Item1, c.Item2))
-                        .Select(p => new BarcodePoint((float)p.X, (float)p.Y))
-                        .ToList();
-                    return new BarcodeResult(BarcodeType.MaxiCode, decoded.Text, decoded.Bytes, decoded.SymbologyIdentifier, corners)
-                    {
-                        ErrorsCorrected = decoded.ErrorsCorrected,
-                    };
+        // In perspective the far side of the symbol shrinks: try tilts either way on both axes.
+        foreach (var (_, angle, mirrored) in best.Take(2))
+        {
+            for (var gx = -0.012; gx <= 0.0121; gx += 0.002)
+            {
+                for (var gy = -0.012; gy <= 0.0121; gy += 0.002)
+                {
+                    if (Math.Abs(gx) < 1e-9 && Math.Abs(gy) < 1e-9) continue;
+                    var result = TryFrame(image, new Frame(centre, s, angle, mirrored, gx, gy));
+                    if (result is not null) return result;
                 }
             }
         }
 
         return null;
+    }
+
+    private static BarcodeResult? TryFrame(BitImage image, Frame frame)
+    {
+        var bits = new bool[Rows * Columns];
+        for (var row = 0; row < Rows; row++)
+        {
+            for (var col = 0; col < Columns; col++) bits[row * Columns + col] = Sample(image, frame, row, col);
+        }
+
+        var decoded = Decode(bits);
+        if (decoded is null) return null;
+        var corners = new[] { (0.0, 0.0), (Columns + 0.5, 0.0), (Columns + 0.5, 32 * RowPitch + 2 / Math.Sqrt(3)), (0.0, 32 * RowPitch + 2 / Math.Sqrt(3)) }
+            .Select(c => frame.ToImage(c.Item1, c.Item2))
+            .Select(p => new BarcodePoint((float)p.X, (float)p.Y))
+            .ToList();
+        return new BarcodeResult(BarcodeType.MaxiCode, decoded.Text, decoded.Bytes, decoded.SymbologyIdentifier, corners)
+        {
+            ErrorsCorrected = decoded.ErrorsCorrected,
+        };
     }
 
     /// <summary>The distances from <paramref name="centre"/> to the first five ring edges along <paramref name="direction"/>, or <c>null</c>.</summary>
@@ -174,20 +230,127 @@ internal static class MaxiCodeReader
         return found == edges.Length ? edges : null;
     }
 
-    /// <summary>The image point of a symbol position (x along the rows, y down, in modules from the top left).</summary>
-    private static Point ToImage(Point centre, double module, double angle, bool mirrored, double x, double y)
+    private static bool Sample(BitImage image, Frame frame, int row, int col)
     {
-        var dx = x - CentreX;
-        var dy = y - CentreY;
-        if (mirrored) dx = -dx;
-        double cos = Math.Cos(angle), sin = Math.Sin(angle);
-        return centre + new Point(dx * cos - dy * sin, dx * sin + dy * cos) * module;
+        var p = frame.ToImage(col + 0.5 + 0.5 * (row & 1), row * RowPitch + 1 / Math.Sqrt(3));
+        return image.Sample(p.X, p.Y) ?? false;
     }
 
-    private static bool Sample(BitImage image, Point centre, double module, double angle, bool mirrored, int row, int col)
+    /// <summary>
+    /// Pixels per module as a symmetric matrix (<see cref="Xx"/>, <see cref="Xy"/>; <see cref="Xy"/>,
+    /// <see cref="Yy"/>): a circle of one module's radius maps to this ellipse.
+    /// </summary>
+    private readonly struct Scale
     {
-        var p = ToImage(centre, module, angle, mirrored, col + 0.5 + 0.5 * (row & 1), row * RowPitch + 1 / Math.Sqrt(3));
-        return image.Sample(p.X, p.Y) ?? false;
+        public Scale(double xx, double xy, double yy)
+        {
+            Xx = xx;
+            Xy = xy;
+            Yy = yy;
+        }
+
+        public double Xx { get; }
+        public double Xy { get; }
+        public double Yy { get; }
+
+        public static Scale operator *(Scale s, double f) => new(s.Xx * f, s.Xy * f, s.Yy * f);
+
+        /// <summary>The ellipse's radius along the unit vector <paramref name="u"/>: 1 / |S⁻¹ u|.</summary>
+        public double RadiusAlong(Point u)
+        {
+            var det = Xx * Yy - Xy * Xy;
+            double ix = (Yy * u.X - Xy * u.Y) / det, iy = (-Xy * u.X + Xx * u.Y) / det;
+            return 1 / Math.Sqrt(ix * ix + iy * iy);
+        }
+
+        /// <summary>
+        /// From the radius per module in 16 directions: 1 / r(θ)² = uᵀ M u for the unit vector u,
+        /// with M fitted by least squares; the scale is M to the power -1/2.
+        /// </summary>
+        public static Scale? Fit(double[] perDirection)
+        {
+            // Normal equations for M = (a, b; b, c) from rows (cos², 2 cos sin, sin²).
+            var n = new double[3, 4];
+            for (var d = 0; d < perDirection.Length; d++)
+            {
+                var angle = 2 * Math.PI * d / perDirection.Length;
+                double cos = Math.Cos(angle), sin = Math.Sin(angle);
+                var row = new[] { cos * cos, 2 * cos * sin, sin * sin };
+                var target = 1 / (perDirection[d] * perDirection[d]);
+                for (var i = 0; i < 3; i++)
+                {
+                    for (var j = 0; j < 3; j++) n[i, j] += row[i] * row[j];
+                    n[i, 3] += row[i] * target;
+                }
+            }
+
+            for (var i = 0; i < 3; i++)
+            {
+                var pivot = n[i, i];
+                if (Math.Abs(pivot) < 1e-12) return null;
+                for (var j = i; j < 4; j++) n[i, j] /= pivot;
+                for (var r = 0; r < 3; r++)
+                {
+                    if (r == i) continue;
+                    var f = n[r, i];
+                    for (var j = i; j < 4; j++) n[r, j] -= f * n[i, j];
+                }
+            }
+
+            double a = n[0, 3], b = n[1, 3], c = n[2, 3];
+
+            // Eigenvalues and vectors of M; the scale has the same vectors and values λ^(-1/2).
+            var mean = (a + c) / 2;
+            var spread = Math.Sqrt((a - c) * (a - c) / 4 + b * b);
+            double l1 = mean + spread, l2 = mean - spread;
+            if (l2 <= 0 || l1 > l2 * 4) return null; // a circle seen at more than 60 degrees off square is too flat to read
+            var theta = 0.5 * Math.Atan2(2 * b, a - c);
+            double cos2 = Math.Cos(theta), sin2 = Math.Sin(theta);
+            double s1 = 1 / Math.Sqrt(l1), s2 = 1 / Math.Sqrt(l2);
+            return new Scale(
+                s1 * cos2 * cos2 + s2 * sin2 * sin2,
+                (s1 - s2) * cos2 * sin2,
+                s1 * sin2 * sin2 + s2 * cos2 * cos2);
+        }
+    }
+
+    /// <summary>
+    /// Symbol positions (in modules from the top left, x along the rows, y down) to image points:
+    /// about the bullseye, mirrored if need be, tilted by (<see cref="Gx"/>, <see cref="Gy"/>) per
+    /// module, rotated and scaled.
+    /// </summary>
+    private readonly struct Frame
+    {
+        public Frame(Point centre, Scale scale, double angle, bool mirrored, double gx, double gy)
+        {
+            Centre = centre;
+            Scale = scale;
+            Angle = angle;
+            Mirrored = mirrored;
+            Gx = gx;
+            Gy = gy;
+            Cos = Math.Cos(angle);
+            Sin = Math.Sin(angle);
+        }
+
+        public Point Centre { get; }
+        public Scale Scale { get; }
+        public double Angle { get; }
+        public bool Mirrored { get; }
+        public double Gx { get; }
+        public double Gy { get; }
+        private double Cos { get; }
+        private double Sin { get; }
+
+        public Point ToImage(double x, double y)
+        {
+            var dx = x - CentreX;
+            var dy = y - CentreY;
+            if (Mirrored) dx = -dx;
+            var w = 1 + Gx * dx + Gy * dy;
+            double rx = (dx * Cos - dy * Sin) / w, ry = (dx * Sin + dy * Cos) / w;
+            return Centre + new Point(Scale.Xx * rx + Scale.Xy * ry, Scale.Xy * rx + Scale.Yy * ry);
+        }
     }
 
     private static MaxiCodeDecoder.Decoded? Decode(bool[] modules)

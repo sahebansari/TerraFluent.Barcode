@@ -31,7 +31,14 @@ internal static class DataMatrixReader
         return results;
     }
 
-    private static BarcodeResult? TryRectangle(BitImage image, Point[] r)
+    private static BarcodeResult? TryRectangle(BitImage image, Point[] rect)
+    {
+        // In perspective the outline is a quadrilateral, not a rectangle: fit its four edges.
+        if (Refine(image, rect[0], rect[1], rect[2], rect[3]) is { } quad && TryQuadrilateral(image, quad) is { } result) return result;
+        return TryQuadrilateral(image, rect);
+    }
+
+    private static BarcodeResult? TryQuadrilateral(BitImage image, Point[] r)
     {
         double a = (r[1] - r[0]).Length, b = (r[2] - r[1]).Length;
         if (Math.Min(a, b) < 7 || Math.Max(a, b) / Math.Min(a, b) > 4.6) return null;
@@ -111,6 +118,68 @@ internal static class DataMatrixReader
             IsGs1 = parsed.IsGs1,
             ErrorsCorrected = decoded.Value.Corrected,
         };
+    }
+
+    /// <summary>
+    /// The symbol's corners (top left, top right, bottom right, bottom left) where its four edges
+    /// meet. Each edge is a line through the first dark pixels met coming in from outside the
+    /// rectangle; on the timing sides light modules let the walk in further, so only the
+    /// outermost points are kept.
+    /// </summary>
+    internal static Point[]? Refine(BitImage image, Point tl, Point tr, Point br, Point bl)
+    {
+        var corners = new[] { tl, tr, br, bl };
+        var centre = (tl + tr + br + bl) * 0.25;
+        var shortSide = Math.Min((tr - tl).Length, (bl - tl).Length);
+        var lines = new (Point Point, Point Direction)[4];
+        for (var side = 0; side < 4; side++)
+        {
+            Point from = corners[side], to = corners[(side + 1) % 4];
+            var mid = (from + to) * 0.5;
+            var inward = centre - mid;
+            var along = to - from;
+            var normal = new Point(-along.Y, along.X) * (1 / along.Length);
+            if (Point.Dot(normal, inward) < 0) normal *= -1;
+            var points = new List<Point>();
+            var samples = Math.Max(12, (int)(along.Length / 2));
+            for (var i = 0; i <= samples; i++)
+            {
+                var start = from + along * (0.08 + 0.84 * i / samples) - normal * 2;
+                for (var t = 0.0; t < shortSide * 0.3; t += 0.25)
+                {
+                    var q = start + normal * t;
+                    if (image.Sample(q.X, q.Y) == true)
+                    {
+                        points.Add(q - normal * 0.125);
+                        break;
+                    }
+                }
+            }
+
+            for (var pass = 0; pass < 3 && points.Count >= 4; pass++)
+            {
+                var (p, d) = Rings.FitLine(points);
+                var outward = new Point(-d.Y, d.X);
+                if (Point.Dot(outward, normal) > 0) outward *= -1;
+                var outermost = points.Max(q => Point.Dot(q - p, outward));
+                var keep = points.Where(q => Point.Dot(q - p, outward) > outermost - Math.Max(1, shortSide / 100)).ToList();
+                if (keep.Count < 4) break;
+                points = keep;
+            }
+
+            if (points.Count < 4) return null;
+            lines[side] = Rings.FitLine(points);
+        }
+
+        var result = new Point[4];
+        for (var i = 0; i < 4; i++)
+        {
+            var corner = Rings.Intersect(lines[(i + 3) % 4], lines[i]);
+            if (corner is not { } c || double.IsNaN(c.X) || (c - corners[i]).Length > shortSide / 3) return null;
+            result[i] = c;
+        }
+
+        return result;
     }
 
     /// <summary>Share of dark samples along a side, a little inside the rectangle.</summary>

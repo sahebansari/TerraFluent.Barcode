@@ -234,7 +234,7 @@ internal static class DataBarCharacters
     /// <summary>Whether the runs from <paramref name="offset"/> match <paramref name="pattern"/> (optionally reversed) closely enough.</summary>
     public static bool Matches(int[] runs, int offset, int[] pattern, bool reversed, double maxVariance = 0.3)
     {
-        var p = reversed ? pattern.Reverse().ToArray() : pattern;
+        var p = reversed ? Enumerable.Reverse(pattern).ToArray() : pattern;
         return Runs.Variance(runs, offset, p, p.Sum()) < maxVariance;
     }
 }

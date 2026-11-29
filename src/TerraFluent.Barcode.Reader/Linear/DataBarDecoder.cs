@@ -278,7 +278,7 @@ internal sealed class DataBarDecoder : ILinearDecoder
         var bestVariance = 0.3;
         for (var i = 0; i < Finders.Length; i++)
         {
-            var p = reversed ? Finders[i].Reverse().ToArray() : Finders[i];
+            var p = reversed ? Enumerable.Reverse(Finders[i]).ToArray() : Finders[i];
             var v = Runs.Variance(runs, offset, p, 15);
             if (v < bestVariance)
             {
