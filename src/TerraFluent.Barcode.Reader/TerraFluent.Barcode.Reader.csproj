@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
+    <RootNamespace>TerraFluent.Barcode.Reader</RootNamespace>
+    <AssemblyName>TerraFluent.Barcode.Reader</AssemblyName>
+    <PackageId>TerraFluent.Barcode.Reader</PackageId>
+    <Title>TerraFluent.Barcode.Reader — Dependency-free barcode and QR code reader for .NET</Title>
+    <Description>Reads barcodes and QR codes from images, with no third-party dependencies: QR codes (all versions, with Reed-Solomon error correction, ECI and GS1), Code 128, GS1-128, Code 39, EAN-13, EAN-8, UPC-A, ITF, ITF-14 and Codabar. Takes PNG files or raw pixel buffers (gray, RGB, BGR, RGBA, BGRA) and returns the text, the payload bytes, the format and the corner points. Companion to TerraFluent.Barcode.</Description>
+    <PackageTags>dotnet;csharp;barcode;barcode-reader;barcode-scanner;qrcode;qr-code;qr-reader;decoder;code128;code39;ean13;upc;gs1-128;itf;codabar;png</PackageTags>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
+    <!-- MIT only: the reader has no embedded font; the core package carries its own licence. -->
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- Same netstandard2.0 API-availability suppressions as the core library. -->
+    <NoWarn>$(NoWarn);CA1510;CA1835;CA1845;CA1846;CA1865;CA2249;RS0026</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <IsTrimmable>true</IsTrimmable>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AdditionalFiles Include="PublicAPI.Shipped.txt" />
+    <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="..\..\icon.png" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.SourceLink.GitHub" Version="11.0.100" PrivateAssets="All" />
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" PrivateAssets="All" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TerraFluent.Barcode\TerraFluent.Barcode.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="TerraFluent.Barcode.Reader.Tests" Key="00240000048000009400000006020000002400005253413100040000010001008b33e96b27d9881dc277db18054d66ae35874c9515692811a2bceb96475223587a55e278db7054e328e28a11e2a2cef77117972d201803378baa8a35d0e098250e499f8f07a23b69d16ea0f41a8992c1f7ee101a9273262e23027e2c880acbad927f825dcf5aafa39cbd6e0f64b0fd3e2eb27ac4e2a8bfc5b308ad794b356aea" />
+  </ItemGroup>
+
+</Project>

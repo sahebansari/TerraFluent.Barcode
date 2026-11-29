@@ -15,10 +15,11 @@ Markdown, so they also read well right here on GitHub.
 7. [QR payloads](qr-payloads.md): Wi-Fi, contacts, links, email, SMS, calls and GS1 Digital Link
 8. [Dependency injection](dependency-injection.md): `IBarcodeGenerator` and `BarcodeOptions`
 9. [ASP.NET Core](aspnetcore.md): a barcode endpoint, `IResult` helpers and a tag helper
-10. [Custom rendering](custom-rendering.md): drawing a `BarcodeMatrix` yourself
-11. [Errors, limits and thread safety](errors-and-limits.md)
-12. [Performance](performance.md)
-13. [Roadmap](roadmap.md)
+10. [Reading barcodes](reading.md): `TerraFluent.Barcode.Reader` decodes codes from images
+11. [Custom rendering](custom-rendering.md): drawing a `BarcodeMatrix` yourself
+12. [Errors, limits and thread safety](errors-and-limits.md)
+13. [Performance](performance.md)
+14. [Roadmap](roadmap.md)
 
 [API reference](api/index.md): every public type and member, generated from the XML documentation
 comments.

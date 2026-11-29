@@ -1,7 +1,8 @@
 name: Release
 
-# Publishes TerraFluent.Barcode, TerraFluent.Barcode.Mcp (the MCP server tool) and
-# TerraFluent.Barcode.AspNetCore (ASP.NET Core integration) to NuGet.org when a version tag such as v1.2.0 is pushed.
+# Publishes TerraFluent.Barcode, TerraFluent.Barcode.Mcp (the MCP server tool),
+# TerraFluent.Barcode.AspNetCore (ASP.NET Core integration) and TerraFluent.Barcode.Reader
+# (barcode and QR code reading) to NuGet.org when a version tag such as v1.2.0 is pushed.
 #
 # The tag must match <Version> in Directory.Build.props and have a "## [x.y.z]" section in
 # CHANGELOG.md. Tags with a suffix (v1.3.0-beta.1) publish a prerelease package.
@@ -15,7 +16,8 @@ name: Release
 #     repository and workflow file "release.yml", then set the repository variable NUGET_USER
 #     to your nuget.org user name (not your email).
 #   - API key: add a NUGET_API_KEY secret to the "nuget" environment, scoped to push
-#     TerraFluent.Barcode, TerraFluent.Barcode.Mcp and TerraFluent.Barcode.AspNetCore (or the glob TerraFluent.*). Used when NUGET_USER is not set.
+#     TerraFluent.Barcode, TerraFluent.Barcode.Mcp, TerraFluent.Barcode.AspNetCore and
+#     TerraFluent.Barcode.Reader (or the glob TerraFluent.*). Used when NUGET_USER is not set.
 
 on:
   push:
@@ -76,12 +78,14 @@ jobs:
           dotnet test tests/TerraFluent.Barcode.Tests/TerraFluent.Barcode.Tests.csproj --configuration Release --no-build
           dotnet test tests/TerraFluent.Barcode.Mcp.Tests/TerraFluent.Barcode.Mcp.Tests.csproj --configuration Release --no-build
           dotnet test tests/TerraFluent.Barcode.AspNetCore.Tests/TerraFluent.Barcode.AspNetCore.Tests.csproj --configuration Release --no-build
+          dotnet test tests/TerraFluent.Barcode.Reader.Tests/TerraFluent.Barcode.Reader.Tests.csproj --configuration Release --no-build
 
       - name: Pack
         run: |
           dotnet pack src/TerraFluent.Barcode/TerraFluent.Barcode.csproj --configuration Release --no-build --output artifacts
           dotnet pack src/TerraFluent.Barcode.Mcp/TerraFluent.Barcode.Mcp.csproj --configuration Release --no-build --output artifacts
           dotnet pack src/TerraFluent.Barcode.AspNetCore/TerraFluent.Barcode.AspNetCore.csproj --configuration Release --no-build --output artifacts
+          dotnet pack src/TerraFluent.Barcode.Reader/TerraFluent.Barcode.Reader.csproj --configuration Release --no-build --output artifacts
 
       - name: Extract release notes from CHANGELOG.md
         shell: bash

@@ -270,6 +270,19 @@ app.MapGet("/labels/{sku}.png", (string sku) =>
 
 See [the ASP.NET Core guide](https://github.com/sahebansari/TerraFluent.Barcode/blob/main/docs/aspnetcore.md).
 
+## Reading Barcodes
+
+`TerraFluent.Barcode.Reader` is a separate, equally dependency-free package that reads codes back
+from images: QR codes (all versions, with error correction), Code 128, GS1-128, Code 39, EAN-13,
+EAN-8, UPC-A, ITF, ITF-14 and Codabar, from PNG files or raw pixel buffers.
+
+```csharp
+BarcodeResult? result = BarcodeReader.ReadFile("label.png");
+Console.WriteLine($"{result?.Type}: {result?.Text}");   // QrCode: https://example.com
+```
+
+See [the reading guide](https://github.com/sahebansari/TerraFluent.Barcode/blob/main/docs/reading.md).
+
 ## MCP Server for AI Assistants
 
 `TerraFluent.Barcode.Mcp` is a separate package: a
@@ -310,10 +323,12 @@ Changes are listed in [CHANGELOG.md](https://github.com/sahebansari/TerraFluent.
 - `src/TerraFluent.Barcode` – the library.
 - `src/TerraFluent.Barcode.Mcp` – the MCP server (.NET tool).
 - `src/TerraFluent.Barcode.AspNetCore` – ASP.NET Core endpoint, results and tag helper.
+- `src/TerraFluent.Barcode.Reader` – the barcode and QR code reader.
 - `tests/TerraFluent.Barcode.Tests` – xUnit tests.
 - `docs` – the documentation published at terrafluent.dev; see [docs/README.md](docs/README.md).
 - `tests/TerraFluent.Barcode.Mcp.Tests` – MCP server tests, run against an in-process client.
 - `tests/TerraFluent.Barcode.AspNetCore.Tests` – ASP.NET Core tests, run on the in-memory test server.
+- `tests/TerraFluent.Barcode.Reader.Tests` – reader tests, including codes drawn by ZXing.Net (test only).
 - `samples/TerraFluent.Barcode.Sample` – writes every symbology in every format
   plus an `index.html` preview: `dotnet run --project samples/TerraFluent.Barcode.Sample`.
 

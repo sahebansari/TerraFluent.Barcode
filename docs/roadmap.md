@@ -2,6 +2,12 @@
 
 These are planned. Micro QR, rMQR, GS1 DataBar, USPS Intelligent Mail, Aztec, ITF-14, Codabar, MaxiCode and the [MCP server](https://github.com/sahebansari/TerraFluent.Barcode/tree/main/src/TerraFluent.Barcode.Mcp) have shipped; see [Barcode types](barcode-types.md).
 
+## Reading
+
+`TerraFluent.Barcode.Reader` reads QR codes and the main linear formats from clean images; see
+[Reading barcodes](reading.md). Next: JPEG decoding, Data Matrix, PDF417 and Aztec; then camera
+photos and the remaining formats.
+
 ## Smaller items
 
 - QR code Kanji mode and structured append.
