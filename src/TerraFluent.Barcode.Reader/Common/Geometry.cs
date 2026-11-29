@@ -21,6 +21,7 @@ internal static class Geometry
         public static Point operator *(Point a, double k) => new(a.X * k, a.Y * k);
         public double Length => Math.Sqrt(X * X + Y * Y);
         public static double Cross(Point a, Point b) => a.X * b.Y - a.Y * b.X;
+        public static double Dot(Point a, Point b) => a.X * b.X + a.Y * b.Y;
     }
 
     /// <summary>A dark region: its pixel count, bounding box and, for each row it covers, the leftmost and rightmost pixel.</summary>

@@ -1,6 +1,7 @@
 using TerraFluent.Barcode.Reader.DataMatrix;
 using TerraFluent.Barcode.Reader.Imaging;
 using TerraFluent.Barcode.Reader.Linear;
+using TerraFluent.Barcode.Reader.Pdf417;
 using TerraFluent.Barcode.Reader.QrCode;
 
 namespace TerraFluent.Barcode.Reader;
@@ -22,7 +23,7 @@ public static class BarcodeReader
     /// <summary>The formats this version of the reader can decode.</summary>
     public static IReadOnlyList<BarcodeType> SupportedFormats { get; } = new[]
     {
-        BarcodeType.QrCode, BarcodeType.DataMatrix, BarcodeType.Code128, BarcodeType.Gs1Code128, BarcodeType.Code39, BarcodeType.Ean13,
+        BarcodeType.QrCode, BarcodeType.DataMatrix, BarcodeType.Pdf417, BarcodeType.Code128, BarcodeType.Gs1Code128, BarcodeType.Code39, BarcodeType.Ean13,
         BarcodeType.Ean8, BarcodeType.UpcA, BarcodeType.Itf, BarcodeType.Itf14, BarcodeType.Codabar,
     };
 
@@ -77,6 +78,7 @@ public static class BarcodeReader
             var found = new List<BarcodeResult>();
             if (options.Allows(BarcodeType.QrCode)) found.AddRange(QrReader.Read(bits, options.TryHarder, all));
             if ((all || found.Count == 0) && options.Allows(BarcodeType.DataMatrix)) found.AddRange(DataMatrixReader.Read(bits, all));
+            if ((all || found.Count == 0) && options.Allows(BarcodeType.Pdf417)) found.AddRange(Pdf417Reader.Read(bits, options.TryHarder, all));
             if (all || found.Count == 0) found.AddRange(LinearReader.Read(bits, options, options.TryHarder));
 
             foreach (var result in found)
