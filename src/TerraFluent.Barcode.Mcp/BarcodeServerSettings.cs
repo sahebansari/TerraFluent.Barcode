@@ -60,7 +60,7 @@ public sealed class BarcodeServerSettings
         Name = "terrafluent-barcode",
         Title = "TerraFluent Barcode",
         Version = typeof(BarcodeServerSettings).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "0.0.0",
-        Description = "Generates barcodes and QR codes as PNG, JPEG or SVG.",
+        Description = "Generates barcodes and QR codes as PNG, JPEG or SVG, and reads them from images.",
         WebsiteUrl = "https://terrafluent.dev/barcode/",
     };
 }
