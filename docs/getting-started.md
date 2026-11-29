@@ -63,6 +63,24 @@ app.MapGet("/qr", async (HttpResponse response, string text) =>
 For a ready-made barcode endpoint with caching and limits, result helpers and a Razor tag helper,
 add the `TerraFluent.Barcode.AspNetCore` package: see [ASP.NET Core](aspnetcore.md).
 
+## Read a code back
+
+Add the reader package to decode codes from images, such as uploads, scans or camera photos:
+
+```shell
+dotnet add package TerraFluent.Barcode.Reader
+```
+
+```csharp
+using TerraFluent.Barcode.Reader;
+
+BarcodeResult? result = BarcodeReader.ReadFile("label.png");
+Console.WriteLine(result is null ? "No code found" : $"{result.Type}: {result.Text}");
+```
+
+`ReadAll` returns every code in the image, and `BarcodeReaderOptions` narrows the formats to look
+for; see [Reading barcodes](reading.md).
+
 ## Next steps
 
 - [Barcode types](barcode-types.md) for the rules of each symbology.
@@ -71,3 +89,4 @@ add the `TerraFluent.Barcode.AspNetCore` package: see [ASP.NET Core](aspnetcore.
 - [QR payloads](qr-payloads.md) for Wi-Fi, contact, email, SMS and GS1 Digital Link codes.
 - [Dependency injection](dependency-injection.md) to inject `IBarcodeGenerator` into your services.
 - [ASP.NET Core](aspnetcore.md) for the endpoint, result helpers and tag helper.
+- [Reading barcodes](reading.md) to decode codes from images.

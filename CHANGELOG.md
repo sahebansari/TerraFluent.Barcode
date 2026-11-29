@@ -35,6 +35,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
     and QR version and level.
 - MCP server: a `read_barcode` tool that reads the codes in a PNG or JPEG image, given as base64 or
   as a file path.
+- The sample app reads each PNG and JPEG it writes back with the reader, shows the result in
+  `index.html`, and reads four codes from one label with `ReadAll` and `BarcodeImage.FromPixels`.
+- Reader benchmarks (`ReaderBenchmarks`) and reading sections in the getting started, errors and
+  limits, and performance guides.
 
 ## [1.4.0] - 2026-11-28
 

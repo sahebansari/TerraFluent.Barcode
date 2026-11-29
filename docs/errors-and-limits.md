@@ -46,6 +46,33 @@ Foreground, gradient and eye colours need a WCAG contrast ratio of at least 3:1 
 background. Light-on-dark codes are allowed. Call `AllowLowContrast()` to turn the check off for
 codes you have tested.
 
+## Reading
+
+`TerraFluent.Barcode.Reader` reports a missing code as a result, not an exception: `Read` and
+`ReadFile` return `null`, and `ReadAll` returns an empty list. It throws only for input it cannot
+use:
+
+- **A file that is not an image it decodes** throws `ArgumentException`, for example
+  `The data is not a PNG or JPEG image.` or `The JPEG file is truncated or corrupt.` GIF, BMP, TIFF
+  and WebP files throw `NotSupportedException`; decode them yourself and pass the pixels to
+  `BarcodeImage.FromPixels`.
+- **An image over the size limit** throws `ArgumentException`. The limit is 64 megapixels; lower
+  `BarcodeReaderOptions.MaxImagePixels` when images come from untrusted uploads, so a small file
+  that claims huge dimensions is refused before its pixels are allocated.
+- **Pixel buffers** passed to `FromPixels` throw `ArgumentOutOfRangeException` for a width, height or
+  stride that does not fit the buffer.
+
+```csharp
+try
+{
+    BarcodeResult? result = BarcodeReader.Read(upload, new BarcodeReaderOptions { MaxImagePixels = 16_000_000 });
+}
+catch (Exception ex) when (ex is ArgumentException or NotSupportedException)
+{
+    ModelState.AddModelError(nameof(upload), ex.Message);
+}
+```
+
 ## Thread safety
 
 - The static `Barcodes` methods and `BarcodeGenerator` are thread-safe.
@@ -53,3 +80,5 @@ codes you have tested.
   concurrently.
 - `WriteToAsync` and `SaveAsync` encode on the calling thread and then write asynchronously; their
   cancellation token is also checked while encoding.
+- `BarcodeReader` methods are thread-safe, and one `BarcodeReaderOptions` can be shared by every
+  thread as long as nothing changes it.

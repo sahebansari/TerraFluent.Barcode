@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\TerraFluent.Barcode\TerraFluent.Barcode.csproj" />
+    <ProjectReference Include="..\..\src\TerraFluent.Barcode.Reader\TerraFluent.Barcode.Reader.csproj" />
   </ItemGroup>
 
 </Project>
