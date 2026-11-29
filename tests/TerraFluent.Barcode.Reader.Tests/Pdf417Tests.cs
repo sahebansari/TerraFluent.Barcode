@@ -141,6 +141,27 @@ public class Pdf417Tests
         Assert.Equal(value, ReadPdf417(image).Text);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ReadAllFindsSeveralSymbols(bool stacked)
+    {
+        var a = ImageHelper.Png(Barcodes.Pdf417("First PDF417 symbol").Pdf417Columns(3));
+        var b = ImageHelper.Png(Barcodes.Pdf417("Second one, a little longer").Pdf417Columns(4));
+        int w = stacked ? Math.Max(a.Width, b.Width) + 40 : a.Width + b.Width + 80, h = stacked ? a.Height + b.Height + 80 : Math.Max(a.Height, b.Height) + 40;
+        var pixels = Enumerable.Repeat((byte)255, w * h).ToArray();
+        void Blit(BarcodeImage img, int left, int top)
+        {
+            for (var y = 0; y < img.Height; y++) Buffer.BlockCopy(img.Luminance, y * img.Width, pixels, (y + top) * w + left, img.Width);
+        }
+
+        Blit(a, 20, 20);
+        if (stacked) Blit(b, 20, a.Height + 60);
+        else Blit(b, a.Width + 60, 20);
+        var results = BarcodeReader.ReadAll(BarcodeImage.FromPixels(pixels, w, h, BarcodePixelFormat.Gray8), Pdf417Only);
+        Assert.Equal(new[] { "First PDF417 symbol", "Second one, a little longer" }, results.Select(r => r.Text).OrderBy(t => t));
+    }
+
     [Fact]
     public void ReadsJpeg()
     {
