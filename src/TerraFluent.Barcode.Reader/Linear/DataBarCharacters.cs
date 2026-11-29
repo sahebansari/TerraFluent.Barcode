@@ -72,8 +72,8 @@ internal static class DataBarCharacters
             var oddValue = WidthsValue(oddWidths, g.OddWidest, oddNoNarrow);
             var evenValue = WidthsValue(evenWidths, g.EvenWidest, !oddNoNarrow);
             if (oddValue < 0 || evenValue < 0 || oddValue >= g.OddCount || evenValue >= g.EvenCount) continue;
-            if (!Widths(oddValue, g.OddModules, count, g.OddWidest, oddNoNarrow).SequenceEqual(oddWidths)) continue;
-            if (!Widths(evenValue, g.EvenModules, count, g.EvenWidest, !oddNoNarrow).SequenceEqual(evenWidths)) continue;
+            if (!Widths(oddValue, g.OddModules, count, g.OddWidest, oddNoNarrow).AsEnumerable().SequenceEqual(oddWidths)) continue;
+            if (!Widths(evenValue, g.EvenModules, count, g.EvenWidest, !oddNoNarrow).AsEnumerable().SequenceEqual(evenWidths)) continue;
             var value = g.First + (oddFromQuotient ? oddValue * g.EvenCount + evenValue : evenValue * g.OddCount + oddValue);
             if (value > g.Last) continue;
             best = value;
