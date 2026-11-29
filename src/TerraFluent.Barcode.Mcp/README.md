@@ -1,8 +1,9 @@
 # TerraFluent.Barcode.Mcp
 
 An [MCP](https://modelcontextprotocol.io) server that lets AI assistants such as
-Claude generate barcodes and QR codes. It runs locally over stdio, is built on
-[TerraFluent.Barcode](https://www.nuget.org/packages/TerraFluent.Barcode) and the
+Claude generate barcodes and QR codes, and read them back from images. It runs locally over stdio, is built on
+[TerraFluent.Barcode](https://www.nuget.org/packages/TerraFluent.Barcode),
+[TerraFluent.Barcode.Reader](https://www.nuget.org/packages/TerraFluent.Barcode.Reader) and the
 official C# MCP SDK, and needs no network access or API key.
 
 ## Install
@@ -50,6 +51,7 @@ claude mcp add terrafluent-barcode -- terrafluent-barcode-mcp
 | `generate_barcode` | Any supported type (Code 128, GS1-128, Code 39, EAN-13, EAN-8, UPC-A, QR, Data Matrix, PDF417, Interleaved 2 of 5, ITF-14, Codabar, Aztec, MaxiCode, Micro QR, rMQR, GS1 DataBar Omnidirectional/Limited/Expanded, USPS Intelligent Mail). Options: format, output, module size, bar height, quiet zone, human-readable text, colours, transparent background, Code 39 / ITF checksum and Code 39 full ASCII, EAN/UPC add-on, QR, Micro QR and rMQR error correction, rMQR height, Aztec error correction, MaxiCode mode and structured carrier message (postal code, country, service class). |
 | `generate_qr_code` | QR code with styling: module style (square, rounded, dots, connected), eye style (square, rounded, circle), colours, eye colour, gradient, centre logo (base64 PNG). |
 | `list_barcode_formats` | The supported types and their input rules, image formats, output modes and the server's limits, as JSON. |
+| `read_barcode` | Reads the codes in a PNG or JPEG image, given as base64 (or a data URI) or as the path of a file on the computer running the server. Options: `all` (every code, not just the first), `formats` (comma-separated types to look for) and `tryHarder` (for photos with shadows, tilt or light-on-dark codes). Returns each code's type, text, GS1 form, AIM identifier, corner points and corrected errors. |
 
 Every generate tool takes:
 
@@ -69,6 +71,7 @@ Example prompts:
 - "Make a QR code for https://terrafluent.dev with rounded dots and a blue to purple gradient."
 - "Give me an EAN-13 for 590123412345 as SVG."
 - "Create a GS1-128 label barcode for GTIN 09501101530003, batch ABC123, as a data URI."
+- "What does the barcode in C:\Scans\label.png say?"
 
 ## Limits
 
@@ -82,9 +85,10 @@ Requests come from a model, so the server caps them:
 | Bar height | 1 to 2,048 pixels |
 | Quiet zone | 0 to 64 modules |
 | Logo | 1,048,576 base64 characters |
+| Image to read | 32 MB of base64, or a 24 MB file; 64 megapixels decoded |
 
-The tools only compute images: they read no files, write no files and make no
-network calls.
+The tools write no files and make no network calls. Only `read_barcode` reads a
+file, and only the image file whose path it is given.
 
 ## License
 

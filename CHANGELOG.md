@@ -18,8 +18,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
     rotation; unreadable codewords are corrected as erasures.
   - Aztec: compact and full-range symbols up to 32 layers, all modes, Binary Shift, ECI, GS1, any
     rotation, mirrored codes.
+  - Micro QR (M1-M4) and rMQR (all 32 sizes), with error correction, any rotation, mirrored codes.
+  - MaxiCode modes 2 to 6, with the structured carrier message of modes 2 and 3, any rotation,
+    mirrored codes.
   - Code 128 and GS1-128, Code 39 (optional check character and Full ASCII), EAN-13 and UPC-A (with
-    EAN-2 and EAN-5 add-ons), EAN-8, ITF, ITF-14 and Codabar, at any angle.
+    EAN-2 and EAN-5 add-ons), EAN-8, ITF, ITF-14, Codabar, GS1 DataBar Omnidirectional, Limited and
+    Expanded (every encodation method) and USPS Intelligent Mail, at any angle.
+  - Camera photos: symbols seen in perspective, slightly blurred, unevenly lit and noisy.
+  - `ReadAll` finds several PDF417 symbols in one image.
   - `BarcodeReader.Read`, `ReadAll` and `ReadFile` for PNG files (any colour type and bit depth,
     interlaced or not), JPEG files (baseline and progressive, greyscale, YCbCr, RGB, CMYK),
     streams and `BarcodeImage.FromPixels` buffers (gray, RGB, BGR, RGBA, BGRA).
@@ -27,6 +33,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
     options and an image size limit. `BarcodeResult` gives the text, payload bytes, AIM symbology
     identifier, GS1 flag and human-readable GS1 text, EAN add-on, corner points, corrected errors,
     and QR version and level.
+- MCP server: a `read_barcode` tool that reads the codes in a PNG or JPEG image, given as base64 or
+  as a file path.
 
 ## [1.4.0] - 2026-11-28
 
