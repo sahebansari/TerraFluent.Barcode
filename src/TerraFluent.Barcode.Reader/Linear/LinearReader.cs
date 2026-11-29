@@ -90,7 +90,7 @@ internal static class LinearReader
 
                 var key = (match.Type, match.Text, reversed);
                 if (!hits.TryGetValue(key, out var hit)) hits[key] = hit = new Hit(match, line.Step);
-                hit.Add(line.At(line.Positions[match.FirstRun]), line.At(line.Positions[match.EndRun] - 1));
+                hit.Add(line.At(line.Positions[match.FirstRun]), line.At(line.Positions[match.EndRun] - 1), match.AddOn);
                 from = match.EndRun + 1;
             }
         }
@@ -112,9 +112,12 @@ internal static class LinearReader
 
         public int Lines { get; private set; }
 
-        public void Add(Point start, Point end)
+        private readonly Dictionary<string, int> _addOns = new();
+
+        public void Add(Point start, Point end, string? addOn)
         {
             Lines++;
+            if (addOn is not null) _addOns[addOn] = _addOns.TryGetValue(addOn, out var n) ? n + 1 : 1;
             foreach (var p in new[] { start, end })
             {
                 var along = Point.Dot(p, _along);
@@ -138,7 +141,11 @@ internal static class LinearReader
                 .ToList();
             var bytes = System.Text.Encoding.UTF8.GetBytes(_match.Text);
             if (_match.Text.Any(ch => ch > 127 && ch < 256)) bytes = _match.Text.Select(ch => (byte)ch).ToArray();
-            return new BarcodeResult(_match.Type, _match.Text, bytes, _match.SymbologyIdentifier, points) { IsGs1 = _match.IsGs1 };
+
+            // Lines above an add-on (beside its digits) miss it; take the add-on most lines that reached it agree on.
+            var addOn = _addOns.Where(a => a.Value >= Math.Min(2, Lines)).OrderByDescending(a => a.Value).Select(a => a.Key).FirstOrDefault();
+            var id = _match.SymbologyIdentifier == "]E3" && addOn is null ? "]E0" : addOn is not null ? "]E3" : _match.SymbologyIdentifier;
+            return new BarcodeResult(_match.Type, _match.Text, bytes, id, points) { IsGs1 = _match.IsGs1, AddOn = addOn };
         }
     }
 }

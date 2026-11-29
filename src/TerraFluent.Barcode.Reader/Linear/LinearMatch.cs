@@ -18,6 +18,9 @@ internal sealed class LinearMatch
     public string SymbologyIdentifier { get; }
     public bool IsGs1 { get; }
 
+    /// <summary>The digits of an EAN-2 or EAN-5 add-on, if one was read.</summary>
+    public string? AddOn { get; init; }
+
     /// <summary>Index of the first bar.</summary>
     public int FirstRun { get; }
 

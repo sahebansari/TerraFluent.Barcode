@@ -12,13 +12,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   specifications:
   - QR codes: versions 1-40, all error-correction levels with Reed-Solomon correction, numeric,
     alphanumeric, byte and Kanji segments, ECI, GS1 (FNC1), any rotation, mirrored codes.
-  - Code 128 and GS1-128, Code 39 (optional check character and Full ASCII), EAN-13, UPC-A, EAN-8,
-    ITF, ITF-14 and Codabar, horizontal or vertical, either way up.
+  - Data Matrix ECC 200: all 30 sizes, every encodation (ASCII, C40, Text, X12, EDIFACT, Base 256),
+    ECI, GS1, macros, any rotation, mirrored codes.
+  - PDF417: all sizes and error-correction levels, text, byte and numeric compaction, ECI, any
+    rotation; unreadable codewords are corrected as erasures.
+  - Aztec: compact and full-range symbols up to 32 layers, all modes, Binary Shift, ECI, GS1, any
+    rotation, mirrored codes.
+  - Code 128 and GS1-128, Code 39 (optional check character and Full ASCII), EAN-13 and UPC-A (with
+    EAN-2 and EAN-5 add-ons), EAN-8, ITF, ITF-14 and Codabar, at any angle.
   - `BarcodeReader.Read`, `ReadAll` and `ReadFile` for PNG files (any colour type and bit depth,
-    interlaced or not), streams and `BarcodeImage.FromPixels` buffers (gray, RGB, BGR, RGBA, BGRA).
+    interlaced or not), JPEG files (baseline and progressive, greyscale, YCbCr, RGB, CMYK),
+    streams and `BarcodeImage.FromPixels` buffers (gray, RGB, BGR, RGBA, BGRA).
   - `BarcodeReaderOptions`: formats to look for, `TryHarder`, `TryInverted`, Code 39 and Codabar
     options and an image size limit. `BarcodeResult` gives the text, payload bytes, AIM symbology
-    identifier, GS1 flag, corner points, and QR version, level and corrected errors.
+    identifier, GS1 flag and human-readable GS1 text, EAN add-on, corner points, corrected errors,
+    and QR version and level.
 
 ## [1.4.0] - 2026-11-28
 

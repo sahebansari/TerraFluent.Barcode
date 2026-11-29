@@ -4,9 +4,10 @@ These are planned. Micro QR, rMQR, GS1 DataBar, USPS Intelligent Mail, Aztec, IT
 
 ## Reading
 
-`TerraFluent.Barcode.Reader` reads QR codes and the main linear formats from clean images; see
-[Reading barcodes](reading.md). Next: JPEG decoding, Data Matrix, PDF417 and Aztec; then camera
-photos and the remaining formats.
+`TerraFluent.Barcode.Reader` reads QR codes, Data Matrix, PDF417, Aztec and the main linear formats
+from clean PNG and JPEG images, at any rotation; see [Reading barcodes](reading.md). Next: camera
+photos with perspective and blur, several PDF417 symbols in one image, Micro QR, rMQR, MaxiCode,
+GS1 DataBar, USPS Intelligent Mail, and a `read_barcode` MCP tool.
 
 ## Smaller items
 

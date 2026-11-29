@@ -32,10 +32,13 @@ TerraFluent.Barcode.Reader.BarcodeReaderOptions.TryHarder.set -> void
 TerraFluent.Barcode.Reader.BarcodeReaderOptions.TryInverted.get -> bool
 TerraFluent.Barcode.Reader.BarcodeReaderOptions.TryInverted.set -> void
 TerraFluent.Barcode.Reader.BarcodeResult
+TerraFluent.Barcode.Reader.BarcodeResult.AddOn.get -> string?
+TerraFluent.Barcode.Reader.BarcodeResult.AddOn.init -> void
 TerraFluent.Barcode.Reader.BarcodeResult.Bytes.get -> byte[]!
 TerraFluent.Barcode.Reader.BarcodeResult.Corners.get -> System.Collections.Generic.IReadOnlyList<TerraFluent.Barcode.Reader.BarcodePoint>!
 TerraFluent.Barcode.Reader.BarcodeResult.ErrorsCorrected.get -> int
 TerraFluent.Barcode.Reader.BarcodeResult.ErrorsCorrected.init -> void
+TerraFluent.Barcode.Reader.BarcodeResult.Gs1Text.get -> string?
 TerraFluent.Barcode.Reader.BarcodeResult.IsGs1.get -> bool
 TerraFluent.Barcode.Reader.BarcodeResult.IsGs1.init -> void
 TerraFluent.Barcode.Reader.BarcodeResult.QrErrorCorrection.get -> TerraFluent.Barcode.QrErrorCorrectionLevel?

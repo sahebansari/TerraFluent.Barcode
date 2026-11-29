@@ -273,8 +273,9 @@ See [the ASP.NET Core guide](https://github.com/sahebansari/TerraFluent.Barcode/
 ## Reading Barcodes
 
 `TerraFluent.Barcode.Reader` is a separate, equally dependency-free package that reads codes back
-from images: QR codes (all versions, with error correction), Code 128, GS1-128, Code 39, EAN-13,
-EAN-8, UPC-A, ITF, ITF-14 and Codabar, from PNG files or raw pixel buffers.
+from images: QR codes, Data Matrix, PDF417 and Aztec (with error correction, at any rotation), and
+Code 128, GS1-128, Code 39, EAN-13, EAN-8, UPC-A (with EAN-2/EAN-5 add-ons), ITF, ITF-14 and Codabar
+at any angle, from PNG or JPEG files or raw pixel buffers.
 
 ```csharp
 BarcodeResult? result = BarcodeReader.ReadFile("label.png");

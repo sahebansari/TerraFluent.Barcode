@@ -12,11 +12,11 @@ namespace TerraFluent.Barcode.Reader;
 /// <c>BarcodeReader.Read(File.ReadAllBytes("label.png"))?.Text</c>.
 /// </summary>
 /// <remarks>
-/// Supported formats: <see cref="BarcodeType.QrCode"/>, <see cref="BarcodeType.DataMatrix"/>, <see cref="BarcodeType.Code128"/>,
-/// <see cref="BarcodeType.Gs1Code128"/>, <see cref="BarcodeType.Code39"/>, <see cref="BarcodeType.Ean13"/>,
-/// <see cref="BarcodeType.Ean8"/>, <see cref="BarcodeType.UpcA"/>, <see cref="BarcodeType.Itf"/>,
-/// <see cref="BarcodeType.Itf14"/> and <see cref="BarcodeType.Codabar"/>. QR codes are found at any
-/// rotation and mirrored, Data Matrix at any rotation; linear barcodes are read horizontally or vertically, either way up.
+/// Supported formats: <see cref="BarcodeType.QrCode"/>, <see cref="BarcodeType.DataMatrix"/>, <see cref="BarcodeType.Pdf417"/>,
+/// <see cref="BarcodeType.Aztec"/>, <see cref="BarcodeType.Code128"/>, <see cref="BarcodeType.Gs1Code128"/>,
+/// <see cref="BarcodeType.Code39"/>, <see cref="BarcodeType.Ean13"/>, <see cref="BarcodeType.Ean8"/>,
+/// <see cref="BarcodeType.UpcA"/>, <see cref="BarcodeType.Itf"/>, <see cref="BarcodeType.Itf14"/> and
+/// <see cref="BarcodeType.Codabar"/>. All are found at any rotation; QR, Data Matrix and Aztec codes also mirrored.
 /// All methods are thread-safe.
 /// </remarks>
 public static class BarcodeReader
@@ -24,8 +24,8 @@ public static class BarcodeReader
     /// <summary>The formats this version of the reader can decode.</summary>
     public static IReadOnlyList<BarcodeType> SupportedFormats { get; } = new[]
     {
-        BarcodeType.QrCode, BarcodeType.DataMatrix, BarcodeType.Pdf417, BarcodeType.Aztec, BarcodeType.Code128, BarcodeType.Gs1Code128, BarcodeType.Code39, BarcodeType.Ean13,
-        BarcodeType.Ean8, BarcodeType.UpcA, BarcodeType.Itf, BarcodeType.Itf14, BarcodeType.Codabar,
+        BarcodeType.QrCode, BarcodeType.DataMatrix, BarcodeType.Pdf417, BarcodeType.Aztec, BarcodeType.Code128, BarcodeType.Gs1Code128,
+        BarcodeType.Code39, BarcodeType.Ean13, BarcodeType.Ean8, BarcodeType.UpcA, BarcodeType.Itf, BarcodeType.Itf14, BarcodeType.Codabar,
     };
 
     /// <summary>Reads the first code found in an image file (PNG or JPEG), or returns <c>null</c> if there is none.</summary>

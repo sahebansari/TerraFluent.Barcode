@@ -1,3 +1,5 @@
+using TerraFluent.Barcode.Reader.Common;
+
 namespace TerraFluent.Barcode.Reader;
 
 /// <summary>A barcode or QR code found in an image.</summary>
@@ -51,6 +53,18 @@ public sealed class BarcodeResult
 
     /// <summary>How many codewords error correction repaired (0 for a clean read and for linear barcodes).</summary>
     public int ErrorsCorrected { get; init; }
+
+    /// <summary>
+    /// The digits of an EAN-2 or EAN-5 add-on printed after an EAN-13 or UPC-A, or <c>null</c>.
+    /// <see cref="Text"/> holds the main code only; <see cref="SymbologyIdentifier"/> is <c>]E3</c> when there is an add-on.
+    /// </summary>
+    public string? AddOn { get; init; }
+
+    /// <summary>
+    /// GS1 data in human-readable form, each application identifier in brackets, such as
+    /// <c>(01)09506000134352(17)201231(10)ABC123</c>; <c>null</c> when <see cref="IsGs1"/> is <c>false</c>.
+    /// </summary>
+    public string? Gs1Text => IsGs1 ? Gs1.HumanReadable(Text) : null;
 
     /// <summary>The format and text, for debugging.</summary>
     public override string ToString() => $"{Type}: {Text}";
