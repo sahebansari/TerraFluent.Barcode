@@ -1,8 +1,10 @@
 using System.Net;
 using TerraFluent.Barcode;
+using TerraFluent.Barcode.Reader;
 
 // Writes every symbology in every output format to ./barcode-samples and an
-// index.html that shows them side by side using data URIs.
+// index.html that shows them side by side using data URIs. Each PNG and JPEG is
+// then read back with TerraFluent.Barcode.Reader to show the round trip.
 var outputDir = args.Length > 0 ? args[0] : Path.Combine(Environment.CurrentDirectory, "barcode-samples");
 Directory.CreateDirectory(outputDir);
 const string RepoUrl = "https://github.com/sahebansari/TerraFluent.Barcode";
@@ -70,9 +72,11 @@ var samples = new (string Name, BarcodeBuilder Builder)[]
 
 var html = new System.Text.StringBuilder()
     .Append("<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>TerraFluent.Barcode samples</title>")
-    .Append("<style>body{font-family:sans-serif;margin:2rem}td{padding:.5rem 1rem;vertical-align:middle}</style></head><body>")
-    .Append("<h1>TerraFluent.Barcode samples</h1><table><tr><th>Sample</th><th>PNG</th><th>JPEG</th><th>SVG</th></tr>");
+    .Append("<style>body{font-family:sans-serif;margin:2rem}td{padding:.5rem 1rem;vertical-align:middle}")
+    .Append("td:last-child{white-space:pre-line;font-family:monospace;max-width:24rem;overflow-wrap:anywhere}.ok{color:#1B5E20}.fail{color:#B71C1C}</style></head><body>")
+    .Append("<h1>TerraFluent.Barcode samples</h1><table><tr><th>Sample</th><th>PNG</th><th>JPEG</th><th>SVG</th><th>Read back</th></tr>");
 
+var readBack = 0;
 foreach (var (name, builder) in samples)
 {
     // JPEG has no transparency, so transparent samples skip it.
@@ -84,8 +88,21 @@ foreach (var (name, builder) in samples)
         await builder.SaveAsync(Path.Combine(outputDir, name + format.ToFileExtension()));
     }
 
+    // Round trip: read the PNG (and the JPEG, when there is one) back. The reader takes PNG and JPEG.
+    var readerOptions = ReaderOptionsFor(name);
+    var results = formats.Where(f => f != BarcodeImageFormat.Svg)
+        .Select(f => BarcodeReader.ReadFile(Path.Combine(outputDir, name + f.ToFileExtension()), readerOptions))
+        .ToArray();
+    var read = results[0];
+    var ok = results.All(r => r is not null && r.Type == builder.Type && r.Text == results[0]!.Text);
+    if (ok)
+    {
+        readBack++;
+    }
+
     var (width, height) = builder.GetImageSize();
-    Console.WriteLine($"{name,-18} {builder.Type,-11} {width}x{height}px  \"{builder.Value}\"");
+    var readText = read is null ? "not read" : Describe(read);
+    Console.WriteLine($"{name,-18} {builder.Type,-22} {width}x{height}px  read {(ok ? "ok" : "FAILED")}: {readText.Replace("\n", "\\n")}");
 
     html.Append("<tr><td>").Append(WebUtility.HtmlEncode($"{name} ({builder.Type})")).Append("</td>");
     foreach (var format in new[] { BarcodeImageFormat.Png, BarcodeImageFormat.Jpeg, BarcodeImageFormat.Svg })
@@ -95,11 +112,55 @@ foreach (var (name, builder) in samples)
             : "<td></td>");
     }
 
-    html.Append("</tr>");
+    html.Append($"<td class=\"{(ok ? "ok" : "fail")}\">").Append(WebUtility.HtmlEncode(readText)).Append("</td></tr>");
 }
 
 html.Append("</table></body></html>");
 File.WriteAllText(Path.Combine(outputDir, "index.html"), html.ToString());
+Console.WriteLine($"Read back {readBack} of {samples.Length} samples from their PNG and JPEG files");
+
+// ReadAll finds every code in one image. This draws a shipping label with four codes into a
+// greyscale pixel buffer, as you would get from a scanner or camera, and reads them all.
+var label = new[]
+{
+    Barcodes.QrCode("https://terrafluent.dev/track/TF-2026").Encode(),
+    Barcodes.DataMatrix("TF-2026-0001").Encode(),
+    Barcodes.Aztec("Aztec on a label").Encode(),
+    Barcodes.Code128("TF-2026-0001").Encode(),
+};
+const int Scale = 4, Gap = 60, LabelHeight = 260;
+var labelWidth = label.Sum(m => m.Width * Scale + Gap) + Gap;
+var pixels = new byte[labelWidth * LabelHeight];
+Array.Fill(pixels, (byte)255);
+var left = Gap;
+foreach (var matrix in label)
+{
+    // A linear barcode's matrix is one row; draw it as bars 120 pixels high.
+    var rowHeight = matrix.IsLinear ? 120 : Scale;
+    for (var y = 0; y < matrix.Height; y++)
+    for (var x = 0; x < matrix.Width; x++)
+    {
+        if (!matrix[x, y])
+        {
+            continue;
+        }
+
+        for (var dy = 0; dy < rowHeight; dy++)
+        for (var dx = 0; dx < Scale; dx++)
+        {
+            pixels[(Gap + y * rowHeight + dy) * labelWidth + left + x * Scale + dx] = 0;
+        }
+    }
+
+    left += matrix.Width * Scale + Gap;
+}
+
+var found = BarcodeReader.ReadAll(BarcodeImage.FromPixels(pixels, labelWidth, LabelHeight, BarcodePixelFormat.Gray8));
+Console.WriteLine($"ReadAll found {found.Count} codes on one label:");
+foreach (var code in found.OrderBy(c => c.Corners[0].X))
+{
+    Console.WriteLine($"  {code.Type,-10} {code.Text,-38} at x={code.Corners.Min(c => c.X):0}, {code.SymbologyIdentifier}");
+}
 
 // Streams and base64 for APIs:
 using (var stream = Barcodes.Code128("STREAM").ToStream(BarcodeImageFormat.Png))
@@ -112,3 +173,15 @@ IBarcodeGenerator generator = new BarcodeGenerator(new BarcodeOptions { HumanRea
 Console.WriteLine($"IBarcodeGenerator PNG: {generator.Generate(BarcodeType.Code128, "DI-123").Length} bytes");
 Console.WriteLine($"Base64 (first 40 chars): {Barcodes.QrCode("base64").ToBase64()[..40]}...");
 Console.WriteLine($"Wrote samples to {outputDir}");
+
+// Code 39 check characters and Full ASCII change the text, so the reader is told to expect them.
+static BarcodeReaderOptions? ReaderOptionsFor(string sample) => sample switch
+{
+    "code39" => new BarcodeReaderOptions { Code39Checksum = true },
+    "code39-full-ascii" => new BarcodeReaderOptions { Code39FullAscii = true },
+    _ => null,
+};
+
+// GS1 data reads best in its (AI) form; EAN add-ons are reported separately from the main code.
+static string Describe(BarcodeResult result) =>
+    (result.Gs1Text ?? result.Text) + (result.AddOn is null ? "" : " + " + result.AddOn);

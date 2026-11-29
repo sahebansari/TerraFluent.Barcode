@@ -2,7 +2,9 @@
 
 TerraFluent.Barcode is a fluent, dependency-free .NET library that generates
 linear barcodes and 2D codes (QR code, Data Matrix, PDF417, Aztec, MaxiCode) and gives you the result in whatever form you need:
-PNG, JPEG, SVG, `byte[]`, `Stream`, base64 or a `data:` URI.
+PNG, JPEG, SVG, `byte[]`, `Stream`, base64 or a `data:` URI. Its companion package,
+`TerraFluent.Barcode.Reader`, reads every one of those codes back from PNG and JPEG images and
+camera photos.
 
 Every encoder and image writer is implemented in the library itself: no
 System.Drawing, no SkiaSharp, no ImageSharp, no web service. It runs the same
@@ -283,6 +285,19 @@ BarcodeResult? result = BarcodeReader.ReadFile("label.png");
 Console.WriteLine($"{result?.Type}: {result?.Text}");   // QrCode: https://example.com
 ```
 
+```csharp
+// Every code in an image, only the formats you expect, and harder work for photos:
+var options = new BarcodeReaderOptions { Formats = [BarcodeType.QrCode, BarcodeType.DataMatrix], TryHarder = true };
+foreach (BarcodeResult code in BarcodeReader.ReadAll(File.ReadAllBytes("photo.jpg"), options))
+{
+    Console.WriteLine($"{code.Type} {code.Gs1Text ?? code.Text}");
+}
+```
+
+```shell
+dotnet add package TerraFluent.Barcode.Reader
+```
+
 See [the reading guide](https://github.com/sahebansari/TerraFluent.Barcode/blob/main/docs/reading.md).
 
 ## MCP Server for AI Assistants
@@ -308,10 +323,14 @@ size at 4 megapixels by default. See
 
 ## Not yet supported
 
-QR Kanji mode, structured append, Data Matrix C40/Text/EDIFACT compaction
+Writing: QR Kanji mode, structured append, Data Matrix C40/Text/EDIFACT compaction
 (Data Matrix uses ASCII encodation, which pairs digits), ITF-14 bearer bars,
 Aztec runes, MaxiCode text outside ISO-8859-1 (ECI), Micro QR and rMQR Kanji
 mode, and the stacked GS1 DataBar variants.
+
+Reading: the stacked GS1 DataBar variants, rMQR Kanji segments, MaxiCode ECI character sets
+(read as ISO-8859-1), reassembling structured append, and image formats other than PNG and JPEG
+(decode those yourself and pass the pixels to `BarcodeImage.FromPixels`).
 
 ## Versioning
 
@@ -333,7 +352,8 @@ Changes are listed in [CHANGELOG.md](https://github.com/sahebansari/TerraFluent.
 - `tests/TerraFluent.Barcode.AspNetCore.Tests` – ASP.NET Core tests, run on the in-memory test server.
 - `tests/TerraFluent.Barcode.Reader.Tests` – reader tests, including codes drawn by ZXing.Net (test only).
 - `samples/TerraFluent.Barcode.Sample` – writes every symbology in every format
-  plus an `index.html` preview: `dotnet run --project samples/TerraFluent.Barcode.Sample`.
+  plus an `index.html` preview, reads each PNG and JPEG back with the reader, and reads four codes
+  from one label with `ReadAll`: `dotnet run --project samples/TerraFluent.Barcode.Sample`.
 
 ## Contributing and Security
 
