@@ -45,10 +45,10 @@ public sealed class BarcodeResult
     /// </summary>
     public IReadOnlyList<BarcodePoint> Corners { get; }
 
-    /// <summary>The QR code version (1-40), or <c>null</c> for other formats.</summary>
+    /// <summary>The QR code version (1-40) or Micro QR version (1-4, for M1-M4), or <c>null</c> for other formats.</summary>
     public int? QrVersion { get; init; }
 
-    /// <summary>The QR code error-correction level, or <c>null</c> for other formats.</summary>
+    /// <summary>The error-correction level of a QR code, Micro QR or rMQR symbol, or <c>null</c> for other formats.</summary>
     public QrErrorCorrectionLevel? QrErrorCorrection { get; init; }
 
     /// <summary>How many codewords error correction repaired (0 for a clean read and for linear barcodes).</summary>

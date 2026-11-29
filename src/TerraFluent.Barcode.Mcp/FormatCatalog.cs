@@ -70,7 +70,7 @@ public sealed record FormatCatalog(
 
     internal static string DisplayName(BarcodeType type) => Known.TryGetValue(type, out var k) ? k.Name : type.ToString();
 
-    private static string Id(BarcodeType type) => Known.TryGetValue(type, out var k) ? k.Id : BarcodeTools.Normalize(type.ToString());
+    internal static string Id(BarcodeType type) => Known.TryGetValue(type, out var k) ? k.Id : BarcodeTools.Normalize(type.ToString());
 
     internal static FormatCatalog Create(BarcodeServerSettings settings)
     {

@@ -7,8 +7,8 @@
     <AssemblyName>TerraFluent.Barcode.Mcp</AssemblyName>
     <PackageId>TerraFluent.Barcode.Mcp</PackageId>
     <Title>TerraFluent.Barcode.Mcp — MCP server that lets AI assistants generate barcodes and QR codes</Title>
-    <Description>A Model Context Protocol (MCP) server, installed as a .NET tool, that lets AI assistants such as Claude generate barcodes, QR codes, Data Matrix and PDF417 symbols with TerraFluent.Barcode. Returns PNG or JPEG images, SVG markup, base64 or data URIs over stdio.</Description>
-    <PackageTags>mcp;mcp-server;model-context-protocol;ai;llm;claude;dotnet-tool;barcode;qrcode;qr-code;datamatrix;pdf417;png;svg</PackageTags>
+    <Description>A Model Context Protocol (MCP) server, installed as a .NET tool, that lets AI assistants such as Claude generate barcodes, QR codes, Data Matrix and PDF417 symbols with TerraFluent.Barcode, and read codes from PNG or JPEG images with TerraFluent.Barcode.Reader. Returns PNG or JPEG images, SVG markup, base64 or data URIs over stdio.</Description>
+    <PackageTags>mcp;mcp-server;model-context-protocol;ai;llm;claude;dotnet-tool;barcode;barcode-reader;qrcode;qr-code;datamatrix;pdf417;png;svg</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>icon.png</PackageIcon>
     <!-- The server is a tool package, not a library: MIT only, the font licence travels with the TerraFluent.Barcode dependency. -->
@@ -41,6 +41,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\TerraFluent.Barcode\TerraFluent.Barcode.csproj" />
+    <ProjectReference Include="..\TerraFluent.Barcode.Reader\TerraFluent.Barcode.Reader.csproj" />
   </ItemGroup>
 
   <ItemGroup>

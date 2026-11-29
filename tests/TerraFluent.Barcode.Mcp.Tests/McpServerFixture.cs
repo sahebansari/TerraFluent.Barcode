@@ -24,7 +24,8 @@ public sealed class McpServerFixture : IAsyncLifetime
         builder.Services
             .AddMcpServer(o => o.ServerInfo = BarcodeServerSettings.ServerInfo)
             .WithStreamServerTransport(_clientToServer.Reader.AsStream(), _serverToClient.Writer.AsStream())
-            .WithTools<BarcodeTools>();
+            .WithTools<BarcodeTools>()
+            .WithTools<ReaderTools>();
         _host = builder.Build();
         await _host.StartAsync();
 

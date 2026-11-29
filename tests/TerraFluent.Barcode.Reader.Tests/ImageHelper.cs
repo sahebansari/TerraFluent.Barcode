@@ -111,6 +111,68 @@ internal static class ImageHelper
         return BarcodeImage.FromPixels(dst, w, h, BarcodePixelFormat.Gray8);
     }
 
+    /// <summary>
+    /// Views the image in perspective, as a camera held at an angle sees it: the top edge shrinks
+    /// by <paramref name="topShrink"/> (a fraction of the width) and the right edge by
+    /// <paramref name="rightShrink"/> (of the height), on a white canvas with a margin.
+    /// </summary>
+    public static BarcodeImage Perspective(BarcodeImage image, double topShrink, double rightShrink, int margin = 20)
+    {
+        int w = image.Width, h = image.Height;
+        int nw = w + 2 * margin, nh = h + 2 * margin;
+        double tx = topShrink * w / 2, ry = rightShrink * h / 2;
+        var map = TerraFluent.Barcode.Reader.Common.PerspectiveTransform.QuadrilateralToQuadrilateral(
+            margin + tx, margin, margin + w - tx, margin + ry, margin + w, margin + h - ry, margin, margin + h,
+            0, 0, w, 0, w, h, 0, h);
+        var dst = new byte[nw * nh];
+        for (var y = 0; y < nh; y++)
+        {
+            for (var x = 0; x < nw; x++)
+            {
+                var (sx, sy) = map.Transform(x + 0.5, y + 0.5);
+                dst[y * nw + x] = Bilinear(image, sx - 0.5, sy - 0.5);
+            }
+        }
+
+        return BarcodeImage.FromPixels(dst, nw, nh, BarcodePixelFormat.Gray8);
+    }
+
+    /// <summary>A box blur of the given radius, twice over (close to a Gaussian), as an out-of-focus camera gives.</summary>
+    public static BarcodeImage Blur(BarcodeImage image, int radius)
+    {
+        int w = image.Width, h = image.Height;
+        var current = image.Luminance.Select(v => (double)v).ToArray();
+        for (var pass = 0; pass < 2; pass++)
+        {
+            var horizontal = new double[w * h];
+            for (var y = 0; y < h; y++)
+            {
+                for (var x = 0; x < w; x++)
+                {
+                    double sum = 0;
+                    for (var k = -radius; k <= radius; k++) sum += current[y * w + Math.Min(w - 1, Math.Max(0, x + k))];
+                    horizontal[y * w + x] = sum / (2 * radius + 1);
+                }
+            }
+
+            for (var y = 0; y < h; y++)
+            {
+                for (var x = 0; x < w; x++)
+                {
+                    double sum = 0;
+                    for (var k = -radius; k <= radius; k++) sum += horizontal[Math.Min(h - 1, Math.Max(0, y + k)) * w + x];
+                    current[y * w + x] = sum / (2 * radius + 1);
+                }
+            }
+        }
+
+        return BarcodeImage.FromPixels(current.Select(v => (byte)Math.Round(v)).ToArray(), w, h, BarcodePixelFormat.Gray8);
+    }
+
+    /// <summary>A phone photo, roughly: perspective, a little blur, uneven light and sensor noise.</summary>
+    public static BarcodeImage Camera(BarcodeImage image, double tilt = 0.15, int blur = 1, int gradient = 60) =>
+        Noise(Lighting(Blur(Perspective(image, tilt, tilt * 0.6), blur), 40, 220, gradient), 12);
+
     private static byte Bilinear(BarcodeImage image, double x, double y)
     {
         int x0 = (int)Math.Floor(x), y0 = (int)Math.Floor(y);

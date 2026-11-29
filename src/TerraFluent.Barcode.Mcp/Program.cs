@@ -13,6 +13,7 @@ builder.Services.AddSingleton(BarcodeServerSettings.FromEnvironment());
 builder.Services
     .AddMcpServer(o => o.ServerInfo = BarcodeServerSettings.ServerInfo)
     .WithStdioServerTransport()
-    .WithTools<BarcodeTools>();
+    .WithTools<BarcodeTools>()
+    .WithTools<ReaderTools>();
 
 await builder.Build().RunAsync().ConfigureAwait(false);

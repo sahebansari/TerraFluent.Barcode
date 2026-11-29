@@ -43,9 +43,17 @@ internal static class Pdf417Reader
             }
         }
 
-        foreach (var group in groups.OrderByDescending(g => Math.Max(g.Starts.Count, g.Stops.Count)))
+        // Each chain of guard hits, start patterns first, is one symbol's guard column.
+        var columns = new List<(List<(Point At, double Unit)> Hits, bool Start, Point Step)>();
+        foreach (var g in groups)
         {
-            var result = DecodeGroup(image, group, spacing);
+            columns.AddRange(Chains(g.Starts, spacing).Select(c => (c, true, g.Step)));
+            columns.AddRange(Chains(g.Stops, spacing).Select(c => (c, false, g.Step)));
+        }
+
+        foreach (var (hits, start, step) in columns.OrderByDescending(c => c.Hits.Count))
+        {
+            var result = DecodeColumn(image, hits, start, step, spacing);
             if (result is null || results.Any(r => r.Text == result.Text)) continue;
             results.Add(result);
             if (!all) break;
@@ -115,29 +123,72 @@ internal static class Pdf417Reader
         public static int Best(Dictionary<int, int> votes) => votes.Count == 0 ? -1 : votes.OrderByDescending(v => v.Value).First().Key;
     }
 
-    private static BarcodeResult? DecodeGroup(BitImage image, Group group, double coarseSpacing)
+    /// <summary>
+    /// Splits guard hits into chains of neighbours (single linkage), so that symbols side by side or
+    /// one above another are decoded separately. Chains of fewer than three hits are dropped.
+    /// </summary>
+    private static List<List<(Point At, double Unit)>> Chains(List<(Point At, double Unit)> hits, double spacing)
     {
-        var hits = group.Starts.Count >= 3 ? group.Starts : group.Stops;
+        var chains = new List<List<(Point At, double Unit)>>();
+        var chain = new int[hits.Count];
+        for (var i = 0; i < hits.Count; i++) chain[i] = -1;
+        for (var i = 0; i < hits.Count; i++)
+        {
+            if (chain[i] >= 0) continue;
+            var members = new List<(Point At, double Unit)>();
+            var queue = new Queue<int>();
+            chain[i] = chains.Count;
+            queue.Enqueue(i);
+            while (queue.Count > 0)
+            {
+                var a = queue.Dequeue();
+                members.Add(hits[a]);
+                var reach = 2.2 * spacing + 4 * hits[a].Unit;
+                for (var b = 0; b < hits.Count; b++)
+                {
+                    if (chain[b] >= 0 || (hits[b].At - hits[a].At).Length > reach) continue;
+                    chain[b] = chains.Count;
+                    queue.Enqueue(b);
+                }
+            }
+
+            chains.Add(members);
+        }
+
+        return chains.Where(c => c.Count >= 3).ToList();
+    }
+
+    private static BarcodeResult? DecodeColumn(BitImage image, List<(Point At, double Unit)> hits, bool start, Point step, double coarseSpacing)
+    {
         var fitted = FitLine(hits);
         if (fitted is null) return null;
         var (direction, kept, unit) = fitted.Value;
+        var guardPoint = new Point(kept.Average(p => p.X), kept.Average(p => p.Y));
 
         // Rows run across the guard bars, in the reading direction of the lines that found them.
         var rowDirection = new Point(direction.Y, -direction.X);
-        if (Point.Dot(rowDirection, group.Step) < 0) rowDirection = rowDirection * -1;
-        var angle = Math.Atan2(rowDirection.Y, rowDirection.X);
-        var offsets = kept.Select(p => ScanLine.OffsetOf(image, angle, p)).ToList();
-        var margin = coarseSpacing + 4 * unit;
-        var from = offsets.Min() - margin;
-        var to = offsets.Max() + margin;
-        var spacing = Math.Max(0.75, Math.Min(2.5, unit / 2));
+        if (Point.Dot(rowDirection, step) < 0) rowDirection = rowDirection * -1;
+        var perpendicular = Math.Atan2(rowDirection.Y, rowDirection.X);
 
+        // Seen in perspective the rows are no longer square to the guard bars: lines square to them
+        // cross rows, which the clusters follow only so far. Lines at other angles add their votes.
         var votes = new Votes();
-        var positions = new List<double>();
-        for (var o = from; o <= to; o += spacing) positions.Add(o);
-        foreach (var line in ScanLine.Lines(image, angle, positions)) ReadLine(line, votes);
+        foreach (var degrees in new[] { 0, 7, -7, 14, -14 })
+        {
+            var angle = perpendicular + degrees * Math.PI / 180;
+            var offsets = kept.Select(p => ScanLine.OffsetOf(image, angle, p)).ToList();
+            var margin = coarseSpacing + 4 * unit;
+            var from = offsets.Min() - margin;
+            var to = offsets.Max() + margin;
+            var spacing = Math.Max(0.75, Math.Min(2.5, unit / 2));
+            var positions = new List<double>();
+            for (var o = from; o <= to; o += spacing) positions.Add(o);
+            foreach (var line in ScanLine.Lines(image, angle, positions)) ReadLine(line, votes, guardPoint, direction, start, unit);
+            var result = Assemble(votes, rowDirection);
+            if (result is not null) return result;
+        }
 
-        return Assemble(votes, rowDirection);
+        return null;
     }
 
     /// <summary>The direction of the guard bars, fitted through the points where they were found, ignoring outliers.</summary>
@@ -173,28 +224,49 @@ internal static class Pdf417Reader
         return points.Count < 3 ? null : (direction, points, unit);
     }
 
-    private static void ReadLine(ScanLine line, Votes votes)
+    /// <summary>
+    /// Reads one dense line of a symbol whose guard column (start or stop pattern) crosses it at the
+    /// point where it meets the fitted guard line: forwards from that start pattern and backwards from
+    /// the first stop pattern after it, or backwards from that stop pattern and forwards from the last
+    /// start pattern before it. Guards of other symbols on the same line are left alone.
+    /// </summary>
+    private static void ReadLine(ScanLine line, Votes votes, Point guardPoint, Point guardDirection, bool fromStart, double unit)
     {
+        var denominator = Point.Cross(line.Step, guardDirection);
+        if (Math.Abs(denominator) < 1e-9) return;
+        var expected = Point.Cross(guardPoint - line.Origin, guardDirection) / denominator;
+        var tolerance = 4 * unit;
         var runs = line.Runs;
-        var startDone = false;
-        var stopDone = false;
-        for (var i = 1; i + 8 < line.Count && !(startDone && stopDone); i += 2)
+        int start = -1, stop = -1;
+        for (var i = 1; i + 8 < line.Count; i += 2)
         {
-            if (!startDone && Runs.Variance(runs, i, StartPattern, 17) < GuardVariance)
+            if (Runs.Variance(runs, i, StartPattern, 17) < GuardVariance)
             {
-                startDone = true;
-                var unit = Runs.Sum(runs, i, 8) / 17.0;
-                var reads = Forward(line, i + 8, unit, out var end);
-                Record(votes, reads, forward: true, line.At(line.Positions[i]), line.At(end));
-                i += 6;
+                if (fromStart ? Math.Abs(line.Positions[i] - expected) < tolerance : line.Positions[i] < expected) start = i;
             }
-            else if (!stopDone && i + 9 < line.Count && Runs.Variance(runs, i, StopPattern, 18) < GuardVariance)
+            else if (i + 9 < line.Count && Runs.Variance(runs, i, StopPattern, 18) < GuardVariance)
             {
-                stopDone = true;
-                var unit = Runs.Sum(runs, i, 9) / 18.0;
-                var reads = Backward(line, i, unit, out var start);
-                Record(votes, reads, forward: false, line.At(start), line.At(line.Positions[i + 9]));
+                var near = fromStart ? start >= 0 && line.Positions[i] > line.Positions[start] : Math.Abs(line.Positions[i + 9] - expected) < tolerance;
+                if (near)
+                {
+                    stop = i;
+                    break;
+                }
             }
+        }
+
+        if (start >= 0 && (fromStart || stop < 0 || start < stop))
+        {
+            var u = Runs.Sum(runs, start, 8) / 17.0;
+            var reads = Forward(line, start + 8, u, out var end);
+            Record(votes, reads, forward: true, line.At(line.Positions[start]), line.At(end));
+        }
+
+        if (stop >= 0)
+        {
+            var u = Runs.Sum(runs, stop, 9) / 18.0;
+            var reads = Backward(line, stop, u, out var begin);
+            Record(votes, reads, forward: false, line.At(begin), line.At(line.Positions[stop + 9]));
         }
     }
 

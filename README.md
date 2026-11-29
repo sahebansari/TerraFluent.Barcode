@@ -273,9 +273,10 @@ See [the ASP.NET Core guide](https://github.com/sahebansari/TerraFluent.Barcode/
 ## Reading Barcodes
 
 `TerraFluent.Barcode.Reader` is a separate, equally dependency-free package that reads codes back
-from images: QR codes, Data Matrix, PDF417 and Aztec (with error correction, at any rotation), and
-Code 128, GS1-128, Code 39, EAN-13, EAN-8, UPC-A (with EAN-2/EAN-5 add-ons), ITF, ITF-14 and Codabar
-at any angle, from PNG or JPEG files or raw pixel buffers.
+from images: QR codes, Micro QR, rMQR, Data Matrix, PDF417, Aztec and MaxiCode (with error
+correction, at any rotation), and Code 128, GS1-128, Code 39, EAN-13, EAN-8, UPC-A (with EAN-2/EAN-5
+add-ons), ITF, ITF-14, Codabar, GS1 DataBar and USPS Intelligent Mail at any angle, from PNG or JPEG
+files or raw pixel buffers, including camera photos taken at an angle.
 
 ```csharp
 BarcodeResult? result = BarcodeReader.ReadFile("label.png");
@@ -299,7 +300,8 @@ claude mcp add terrafluent-barcode -- terrafluent-barcode-mcp
 
 Other clients take `{"command": "terrafluent-barcode-mcp"}` in their MCP server
 configuration. The server offers `generate_barcode`, `generate_qr_code` (with
-module and eye styles, gradients and a logo) and `list_barcode_formats`, returns
+module and eye styles, gradients and a logo), `list_barcode_formats` and
+`read_barcode` (reads the codes in an image), returns
 PNG or JPEG as images, SVG as markup, or base64 and data URIs, and caps image
 size at 4 megapixels by default. See
 [its README](https://github.com/sahebansari/TerraFluent.Barcode/blob/main/src/TerraFluent.Barcode.Mcp/README.md).

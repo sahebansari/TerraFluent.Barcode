@@ -12,10 +12,9 @@ internal static class QrReader
 {
     private const int MaxCandidates = 24;
 
-    public static List<BarcodeResult> Read(BitImage image, bool tryHarder, bool all)
+    public static List<BarcodeResult> Read(BitImage image, IReadOnlyList<FinderPatternFinder.Candidate> found, bool all)
     {
         var results = new List<BarcodeResult>();
-        var found = FinderPatternFinder.Find(image, tryHarder);
         if (found.Count < 3) return results;
 
         // Prefer patterns seen on several rows; keep single sightings only when needed.

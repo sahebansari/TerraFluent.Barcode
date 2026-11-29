@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
   "name": "io.github.sahebansari/terrafluent-barcode",
   "title": "TerraFluent Barcode",
-  "description": "Generate barcodes and QR codes (Code 128, GS1-128, EAN, UPC, QR, Data Matrix, PDF417) as PNG, JPEG or SVG.",
+  "description": "Generate barcodes and QR codes (Code 128, GS1-128, EAN, UPC, QR, Data Matrix, PDF417) as PNG, JPEG or SVG, and read them from images.",
   "websiteUrl": "https://terrafluent.dev/barcode/",
   "repository": {
     "url": "https://github.com/sahebansari/TerraFluent.Barcode",

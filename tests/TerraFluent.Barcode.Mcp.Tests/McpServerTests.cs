@@ -9,11 +9,11 @@ public sealed class McpServerTests(McpServerFixture server) : IClassFixture<McpS
     private static readonly byte[] PngSignature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
 
     [Fact]
-    public async Task Lists_the_three_tools_as_read_only()
+    public async Task Lists_the_four_tools_as_read_only()
     {
         var tools = await server.Client.ListToolsAsync();
 
-        Assert.Equal(["generate_barcode", "generate_qr_code", "list_barcode_formats"], tools.Select(t => t.Name).Order());
+        Assert.Equal(["generate_barcode", "generate_qr_code", "list_barcode_formats", "read_barcode"], tools.Select(t => t.Name).Order());
         foreach (var tool in tools)
         {
             Assert.False(string.IsNullOrWhiteSpace(tool.Description));
