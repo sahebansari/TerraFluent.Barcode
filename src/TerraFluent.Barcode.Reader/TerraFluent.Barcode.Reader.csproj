@@ -12,6 +12,9 @@
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>icon.png</PackageIcon>
+    <EnablePackageValidation>true</EnablePackageValidation>
+    <!-- Fails the pack if the public API breaks compared with the last version on nuget.org. -->
+    <PackageValidationBaselineVersion>1.5.0</PackageValidationBaselineVersion>
     <!-- MIT only: the reader has no embedded font; the core package carries its own licence. -->
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
