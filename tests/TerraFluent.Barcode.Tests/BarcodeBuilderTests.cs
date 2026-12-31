@@ -122,11 +122,44 @@ public class BarcodeBuilderTests
         Assert.Throws<FormatException>(() => Barcodes.Code128("X").Foreground("blue"));
     }
 
-    [Fact]
-    public void Encoding_errors_surface_when_output_is_requested()
+    [Theory]
+    [InlineData(BarcodeType.Code128, "\u00e9")]
+    [InlineData(BarcodeType.Gs1Code128, "(01)09501101530004")]
+    [InlineData(BarcodeType.Ean13, "12345")]
+    [InlineData(BarcodeType.Ean13, "5901234123458")]
+    [InlineData(BarcodeType.Ean8, "96385075")]
+    [InlineData(BarcodeType.UpcA, "036000291453")]
+    [InlineData(BarcodeType.Itf14, "15400141288764")]
+    [InlineData(BarcodeType.Codabar, "12X34")]
+    [InlineData(BarcodeType.Gs1DataBar, "09501101530004")]
+    [InlineData(BarcodeType.Gs1DataBarLimited, "2001234567890")]
+    [InlineData(BarcodeType.Gs1DataBarExpanded, "(01)09501101530004")]
+    [InlineData(BarcodeType.IntelligentMail, "123")]
+    public void Invalid_value_throws_when_it_is_passed_in(BarcodeType type, string value)
     {
-        var builder = Barcodes.Ean13("12345");
-        Assert.Throws<ArgumentException>(() => builder.ToPng());
+        Assert.Throws<ArgumentException>(() => Barcodes.Create(type, value));
+        Assert.Throws<ArgumentException>(() => new BarcodeGenerator().Create(type, value));
+    }
+
+    [Fact]
+    public void Invalid_element_pairs_and_postal_codes_throw_when_passed_in()
+    {
+        Assert.Throws<ArgumentException>(() => Barcodes.Gs1Code128(("17", "991399")));
+        Assert.Throws<ArgumentException>(() => Barcodes.Gs1DataBarExpanded(("01", "09501101530004")));
+        Assert.Throws<ArgumentException>(() => Barcodes.MaxiCode("TOO LONG 1", 840, 1, "X"));
+    }
+
+    [Fact]
+    public void Values_that_an_option_can_make_valid_are_checked_when_rendering()
+    {
+        Assert.NotEmpty(Barcodes.Code39("abc").FullAscii().ToPng());
+        Assert.NotEmpty(Barcodes.Itf("123").WithChecksum().ToPng());
+        Assert.NotEmpty(Barcodes.MicroQrCode(new string('1', 35)).ErrorCorrection(QrErrorCorrectionLevel.L).ToPng());
+
+        var code39 = Barcodes.Code39("abc");
+        Assert.Throws<ArgumentException>(() => code39.ToPng());
+        var itf = Barcodes.Itf("123");
+        Assert.Throws<ArgumentException>(() => itf.ToPng());
     }
 
     [Fact]

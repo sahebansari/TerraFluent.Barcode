@@ -1,9 +1,9 @@
 # Barcode types
 
-Each symbology has its own method on [Barcodes](api/barcodes.md). The method checks the value
-straight away and throws `ArgumentException` with a clear message when it cannot be encoded, so a bad
-value fails where you pass it, not when you render. `Barcodes.Create(BarcodeType, value)` does the
-same for a type chosen at run time.
+Each symbology has its own method on [Barcodes](api/barcodes.md). A value that
+cannot be encoded throws `ArgumentException` with a clear message, for most types as soon as you pass
+it in; see [when values are checked](errors-and-limits.md#when-values-are-checked).
+`Barcodes.Create(BarcodeType, value)` does the same for a type chosen at run time.
 
 | Method | Kind | Standard | Typical use |
 | --- | --- | --- | --- |

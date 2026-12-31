@@ -32,6 +32,13 @@ combined throw <a href="https://learn.microsoft.com/dotnet/api/system.invalidope
 option for another symbology) or when rendering (a logo with too little error
 correction, or colours with too little contrast).
 </p>
+<p>
+<b>When values are checked:</b> the <a href="barcodes.md">Barcodes</a> method checks the value
+at once for most linear barcodes, GS1 DataBar, Intelligent Mail and MaxiCode with a
+postal code. For Code 39, Interleaved 2 of 5 and the other 2D codes, options set
+later decide what fits, so the value is checked by <a href="barcodebuilder.md#TerraFluent_Barcode_BarcodeBuilder_Encode">BarcodeBuilder.Encode</a>,
+<a href="barcodebuilder.md#TerraFluent_Barcode_BarcodeBuilder_GetImageSize">BarcodeBuilder.GetImageSize</a> and the output methods.
+</p>
 
 ## Fields
 
