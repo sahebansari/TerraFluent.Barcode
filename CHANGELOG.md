@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.6.0] - 2027-01-01
+
 ### Changed
 
 - An invalid value now throws `ArgumentException` from the `Barcodes` method itself, as the
@@ -290,7 +292,8 @@ never published; their changes are included in this release.
 - `Encode()` returns the raw `BarcodeMatrix` for custom renderers.
 - Targets `netstandard2.0` and `net10.0` (trimming and Native AOT compatible).
 
-[Unreleased]: https://github.com/sahebansari/TerraFluent.Barcode/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/sahebansari/TerraFluent.Barcode/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/sahebansari/TerraFluent.Barcode/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/sahebansari/TerraFluent.Barcode/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/sahebansari/TerraFluent.Barcode/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/sahebansari/TerraFluent.Barcode/compare/v1.2.0...v1.3.0
