@@ -5,6 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- An invalid value now throws `ArgumentException` from the `Barcodes` method itself, as the
+  documentation says, instead of when the barcode is rendered. This applies to Code 128, GS1-128,
+  EAN-13, EAN-8, UPC-A, ITF-14, Codabar, GS1 DataBar, Intelligent Mail and MaxiCode with a postal
+  code. Code 39, Interleaved 2 of 5 and the other 2D codes are still checked when rendering, because
+  options set later decide which values are valid. Code that creates a builder outside its `try`
+  block and only renders inside it should move the creation inside.
+
 ## [1.5.0] - 2026-11-29
 
 ### Added

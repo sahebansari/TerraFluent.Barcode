@@ -87,7 +87,9 @@ encodes all 128 ASCII characters with `.FullAscii()`.
 - An invalid value or setting throws `ArgumentException` (or one of its
   subclasses, `ArgumentNullException` and `ArgumentOutOfRangeException`;
   hex colours throw `FormatException`) with a message that says what was
-  wrong, for example `Invalid EAN-13 check digit: '8' should be '7'.`
+  wrong, for example `Invalid EAN-13 check digit: '8' should be '7'.` Most
+  types check the value in the `Barcodes` method; Code 39, Interleaved 2 of 5
+  and most 2D codes check it when rendering, once their options are known.
 - Options that cannot be combined throw `InvalidOperationException`: an option
   for another symbology (such as `Height` on a QR code) when it is set, and a
   logo with too little error correction or colours with too little contrast

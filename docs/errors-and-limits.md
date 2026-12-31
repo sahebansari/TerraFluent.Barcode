@@ -11,8 +11,11 @@
   little error correction, colours with too little contrast, or JPEG output with a transparent
   background.
 
-Values are checked when you call the `Barcodes` method, so you can validate user input by building
-the code before you store it:
+### When values are checked
+
+For Code 128, GS1-128, EAN-13, EAN-8, UPC-A, ITF-14, Codabar, GS1 DataBar, Intelligent Mail and
+MaxiCode with a postal code, the value is checked when you call the `Barcodes` method, so you can
+validate user input by building the code before you store it:
 
 ```csharp
 try
@@ -23,6 +26,14 @@ catch (ArgumentException ex)
 {
     ModelState.AddModelError(nameof(input), ex.Message);
 }
+```
+
+For Code 39, Interleaved 2 of 5 and the other 2D codes, options decide which values are valid: lower
+case needs `FullAscii()`, for example, and a QR code holds more at a lower error-correction level.
+Those values are checked when you render. To check one earlier, set the options and call `Encode()`:
+
+```csharp
+Barcodes.Code39(input).FullAscii().Encode();
 ```
 
 ## Image size limits

@@ -24,6 +24,13 @@ namespace TerraFluent.Barcode;
 /// option for another symbology) or when rendering (a logo with too little error
 /// correction, or colours with too little contrast).
 /// </para>
+/// <para>
+/// <b>When values are checked:</b> the <see cref="Barcodes"/> method checks the value
+/// at once for most linear barcodes, GS1 DataBar, Intelligent Mail and MaxiCode with a
+/// postal code. For Code 39, Interleaved 2 of 5 and the other 2D codes, options set
+/// later decide what fits, so the value is checked by <see cref="Encode"/>,
+/// <see cref="GetImageSize"/> and the output methods.
+/// </para>
 /// </remarks>
 public sealed class BarcodeBuilder
 {
@@ -113,6 +120,7 @@ public sealed class BarcodeBuilder
     {
         Type = type;
         Value = value;
+        ValidateValue();
     }
 
     internal BarcodeBuilder(BarcodeType type, IReadOnlyList<(string Ai, string Data)> gs1Elements)
@@ -120,6 +128,7 @@ public sealed class BarcodeBuilder
         Type = type;
         _gs1Elements = gs1Elements;
         Value = string.Concat(gs1Elements.Select(e => "(" + e.Ai + ")" + e.Data));
+        ValidateValue();
     }
 
     internal BarcodeBuilder(string postalCode, int countryCode, int serviceClass, string message)
@@ -127,6 +136,20 @@ public sealed class BarcodeBuilder
         Type = BarcodeType.MaxiCode;
         Value = message;
         _maxiCodePrimary = (postalCode, countryCode, serviceClass);
+        ValidateValue();
+    }
+
+    // Reports a bad value where it is passed in, not when the barcode is rendered. Only for symbologies
+    // whose options cannot make a rejected value valid: Code 39 (FullAscii), Interleaved 2 of 5
+    // (WithChecksum) and the 2D codes (error correction, shape, mode) are checked in Encode. The matrix
+    // is cached, so this work is not repeated when rendering.
+    private void ValidateValue()
+    {
+        var optionsCannotChangeValidity = Type is BarcodeType.Code128 or BarcodeType.Gs1Code128
+            or BarcodeType.Ean13 or BarcodeType.Ean8 or BarcodeType.UpcA or BarcodeType.Itf14 or BarcodeType.Codabar
+            or BarcodeType.Gs1DataBar or BarcodeType.Gs1DataBarLimited or BarcodeType.Gs1DataBarExpanded
+            or BarcodeType.IntelligentMail || _maxiCodePrimary is not null;
+        if (optionsCannotChangeValidity) Encode();
     }
 
     /// <summary>The symbology.</summary>
